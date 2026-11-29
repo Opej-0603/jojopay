@@ -7,6 +7,7 @@ import { useCart } from './context/CartContext.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import PaymentCallback from './pages/PaymentCallback.jsx';
+import Orders from './pages/Orders.jsx';
 
 function App() {
   const { user, logout } = useAuth();
@@ -19,6 +20,7 @@ function App() {
           
           <nav className="d-flex gap-3 align-items-center">
           <Link to="/cart" className="text-white">Cart ({count})</Link>
+          <Link to="/orders" className="text-white">My orders</Link>
   {user ? (
     <>
       <span className="text-white">Hi, {user.full_name.split(' ')[0]}</span>
@@ -43,6 +45,7 @@ function App() {
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/payment/callback" element={<PaymentCallback />} />
+        <Route path="/orders" element={<Orders />} />
       </Routes>
     </>
   );

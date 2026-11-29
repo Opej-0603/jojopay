@@ -38,6 +38,7 @@ export default function PaymentCallback() {
             <h1 className="h3">Payment successful</h1>
             <p>Your order <strong>#{result.orderId}</strong> is confirmed.</p>
             <Link to="/" className="btn jp-btn">Continue shopping</Link>
+            <Link to="/orders" className="btn btn-outline-secondary ms-2">View my orders</Link>
           </>
         )}
         {result.status === 'failed' && (
