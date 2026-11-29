@@ -209,6 +209,35 @@ res.json({ user: safeUser, token });
     }
   });
 
+  app.get('/api/orders', requireAuth, async (req, res) => {
+    try {
+      const { rows } = await query(
+        `SELECT o.id, o.total, o.status, o.created_at, o.shipping_address,
+                COALESCE(
+                  json_agg(
+                    json_build_object(
+                      'productId', p.id,
+                      'name', p.name,
+                      'quantity', oi.quantity,
+                      'unitPrice', oi.unit_price
+                    )
+                  ) FILTER (WHERE oi.id IS NOT NULL),
+                  '[]'
+                ) AS items
+           FROM orders o
+           LEFT JOIN order_items oi ON oi.order_id = o.id
+           LEFT JOIN products p ON p.id = oi.product_id
+          WHERE o.user_id = $1
+          GROUP BY o.id
+          ORDER BY o.created_at DESC`,
+        [req.user.id]
+      );
+      res.json(rows);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
