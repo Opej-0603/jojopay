@@ -6,6 +6,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import { useCart } from './context/CartContext.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
+import PaymentCallback from './pages/PaymentCallback.jsx';
 
 function App() {
   const { user, logout } = useAuth();
@@ -41,6 +42,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
+        <Route path="/payment/callback" element={<PaymentCallback />} />
       </Routes>
     </>
   );

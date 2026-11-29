@@ -56,8 +56,16 @@ export default function Checkout() {
       if (!res.ok) {
         setError(data.message);
       } else {
-        setOrder(data);
-        clearCart();
+        const payRes = await fetch(`http://localhost:5000/api/orders/${data.id}/pay`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          });
+          const payData = await payRes.json();
+          if (!payRes.ok) {
+            setError(payData.message);
+          } else {
+            window.location.href = payData.authorizationUrl;
+          }
       }
     } catch {
       setError('Could not reach the server.');
