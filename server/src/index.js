@@ -258,6 +258,30 @@ app.get('/api/products', async (req, res) => {
     }
   });
 
+  app.get('/api/products/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ message: 'Invalid product id.' });
+    }
+  
+    try {
+      const { rows } = await query(
+        `SELECT p.id, p.name, p.brand, p.description, p.price, p.old_price,
+                p.stock, c.name AS category
+           FROM products p
+           JOIN categories c ON c.id = p.category_id
+          WHERE p.id = $1`,
+        [id]
+      );
+      if (rows.length === 0) {
+        return res.status(404).json({ message: 'Product not found.' });
+      }
+      res.json(rows[0]);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
   app.post('/api/auth/register', async (req, res) => {
     const { fullName, email, phone, password } = req.body;
   

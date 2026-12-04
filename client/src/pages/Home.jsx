@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCart } from '../context/CartContext.jsx';
+import { Link } from 'react-router-dom';
 
 function Home() {
   const { addItem } = useCart();
@@ -21,8 +22,9 @@ function Home() {
         {products.map((p) => (
           <div className="col" key={p.id}>
             <div className="card jp-card h-100 p-3">
-              <h2 className="h6">{p.name}</h2>
-              <p className="small mb-1">{p.category}</p>
+<h2 className="h6">
+<Link to={`/products/${p.id}`} className="text-decoration-none">{p.name}</Link>
+</h2>
               <p className="jp-price mb-1">₦{Number(p.price).toLocaleString()}</p>
               {p.old_price && (
                 <p className="small text-decoration-line-through">
