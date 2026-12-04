@@ -5,6 +5,7 @@ import express from 'express';
 import { query, getClient } from './db.js';
 import { requireAuth } from './middleware/auth.js';
 import cors from 'cors';
+import { startCleanup } from './jobs/cancelUnpaid.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -202,8 +203,7 @@ res.json({ user: safeUser, token });
         return res.json({ orderId: order.id, status: 'pending', message: 'Payment not confirmed.' });
       }
   
-      await query(`UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending'`, [order.id]);
-      res.json({ orderId: order.id, status: 'paid' });
+      startCleanup();
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
@@ -240,6 +240,7 @@ res.json({ user: safeUser, token });
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  startCleanup();
 });
 
 app.get('/api/products', async (req, res) => {
