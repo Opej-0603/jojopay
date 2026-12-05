@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { API } from '../api.js';
 
 const STATUS_STYLES = {
   pending: 'bg-warning text-dark',
@@ -20,7 +21,7 @@ export default function Orders() {
 
   useEffect(() => {
     if (!user) return;
-    fetch('http://localhost:5000/api/orders', {
+    fetch(`${API}/api/orders`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
     })
       .then((res) => res.json().then((data) => ({ ok: res.ok, data })))

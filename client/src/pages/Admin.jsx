@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { API } from '../api.js';
 
-const API = 'http://localhost:5000';
 const emptyForm = {
   name: '', brand: '', description: '', categoryId: '',
   price: '', oldPrice: '', stock: '',

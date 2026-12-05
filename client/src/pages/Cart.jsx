@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
+import { API } from '../api.js';
 
 export default function Cart() {
   const { items, removeItem, updateQuantity, total } = useCart();

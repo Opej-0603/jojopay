@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
+import { API } from '../api.js';
 
 export default function PaymentCallback() {
   const [params] = useSearchParams();
@@ -14,8 +15,7 @@ export default function PaymentCallback() {
       return;
     }
 
-    fetch(`http://localhost:5000/api/payments/verify/${encodeURIComponent(reference)}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    fetch(`${API}/api/payments/verify/${encodeURIComponent(reference)}`, {      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
     })
       .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
       .then(({ ok, data }) => {

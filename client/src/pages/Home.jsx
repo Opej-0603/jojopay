@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCart } from '../context/CartContext.jsx';
 import { Link } from 'react-router-dom';
+import { API } from '../api.js';
 
 function Home() {
   const { addItem } = useCart();
@@ -12,8 +13,8 @@ const [text, setText] = useState('');
 const [filters, setFilters] = useState({ q: '', category: '', sort: '' });
 
 useEffect(() => {
-  fetch('http://localhost:5000/api/categories')
-    .then((res) => res.json())
+  fetch(`${API}/api/categories`)
+      .then((res) => res.json())
     .then(setCategories)
     .catch(() => {});
 }, []);
@@ -26,7 +27,7 @@ useEffect(() => {
 
   setLoading(true);
   setError('');
-  fetch(`http://localhost:5000/api/products?${params}`)
+  fetch(`${API}/api/products?${params}`)
     .then((res) => res.json())
     .then(setProducts)
     .catch(() => setError('Could not reach the server.'))

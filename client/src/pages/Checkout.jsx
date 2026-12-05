@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
+import { API } from '../api.js';
 
 export default function Checkout() {
   const { user } = useAuth();
@@ -40,8 +41,8 @@ export default function Checkout() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:5000/api/orders', {
-        method: 'POST',
+      await fetch(`${API}/api/orders`, {
+       method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -56,7 +57,7 @@ export default function Checkout() {
       if (!res.ok) {
         setError(data.message);
       } else {
-        const payRes = await fetch(`http://localhost:5000/api/orders/${data.id}/pay`, {
+        const payRes = await fetch(`${API}/api/orders/${data.id}/pay`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
           });

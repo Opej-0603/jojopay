@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
+import { API } from '../api.js';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -13,7 +14,7 @@ export default function ProductDetail() {
   useEffect(() => {
     setLoading(true);
     setError('');
-    fetch(`http://localhost:5000/api/products/${id}`)
+    fetch(`${API}/api/products/${id}`)
       .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
       .then(({ ok, data }) => {
         if (ok) setProduct(data);
