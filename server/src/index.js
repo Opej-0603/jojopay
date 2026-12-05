@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import 'dotenv/config';
 import express from 'express';
 import { query, getClient } from './db.js';
-import { requireAuth } from './middleware/auth.js';
+import { requireAuth, requireRole } from './middleware/auth.js';
 import cors from 'cors';
 import { startCleanup } from './jobs/cancelUnpaid.js';
 
@@ -243,6 +243,73 @@ res.json({ user: safeUser, token });
       );
       res.json(rows);
     } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/admin/products', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+    const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
+  
+    if (!name || !categoryId || price === undefined || stock === undefined) {
+      return res.status(400).json({ message: 'Name, category, price and stock are required.' });
+    }
+    if (Number(price) < 0 || Number(stock) < 0 || !Number.isInteger(Number(stock))) {
+      return res.status(400).json({ message: 'Price and stock must not be negative.' });
+    }
+  
+    try {
+      const { rows } = await query(
+        `INSERT INTO products (seller_id, category_id, name, brand, description, price, old_price, stock)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING *`,
+        [req.user.id, categoryId, name, brand || null, description || null,
+         price, oldPrice || null, stock]
+      );
+      res.status(201).json(rows[0]);
+    } catch (err) {
+      if (err.code === '23503') {
+        return res.status(400).json({ message: 'That category does not exist.' });
+      }
+      res.status(500).json({ message: err.message });
+    }
+  });
+  
+  app.put('/api/admin/products/:id', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+    const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
+  
+    try {
+      const { rows } = await query(
+        `UPDATE products
+            SET name = $1, brand = $2, description = $3, category_id = $4,
+                price = $5, old_price = $6, stock = $7
+          WHERE id = $8 AND ($9 = 'admin' OR seller_id = $10)
+      RETURNING *`,
+        [name, brand || null, description || null, categoryId, price,
+         oldPrice || null, stock, req.params.id, req.user.role, req.user.id]
+      );
+      if (rows.length === 0) {
+        return res.status(404).json({ message: 'Product not found, or it is not yours.' });
+      }
+      res.json(rows[0]);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+  
+  app.delete('/api/admin/products/:id', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+    try {
+      const { rowCount } = await query(
+        `DELETE FROM products WHERE id = $1 AND ($2 = 'admin' OR seller_id = $3)`,
+        [req.params.id, req.user.role, req.user.id]
+      );
+      if (rowCount === 0) {
+        return res.status(404).json({ message: 'Product not found, or it is not yours.' });
+      }
+      res.json({ message: 'Product deleted.' });
+    } catch (err) {
+      if (err.code === '23503') {
+        return res.status(409).json({ message: 'This product is in past orders, so it cannot be deleted. Set its stock to 0 instead.' });
+      }
       res.status(500).json({ message: err.message });
     }
   });
