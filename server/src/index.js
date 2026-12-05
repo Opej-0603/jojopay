@@ -203,7 +203,16 @@ res.json({ user: safeUser, token });
         return res.json({ orderId: order.id, status: 'pending', message: 'Payment not confirmed.' });
       }
   
-      startCleanup();
+      const update = await query(
+        `UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending'`,
+        [order.id]
+      );
+      if (update.rowCount === 0) {
+        return res.status(409).json({
+          message: 'This order was cancelled before payment was confirmed. Please contact support for a refund.',
+        });
+      }
+      res.json({ orderId: order.id, status: 'paid' });
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
@@ -244,25 +253,57 @@ app.listen(PORT, () => {
 });
 
 app.get('/api/products', async (req, res) => {
-    try {
-      const { rows } = await query(
-        `SELECT p.id, p.name, p.brand, p.price, p.old_price, p.stock,
-                c.name AS category
-           FROM products p
-           JOIN categories c ON c.id = p.category_id
-          ORDER BY p.id`
-      );
-      res.json(rows);
-    } catch (err) {
-      res.status(500).json({ message: err.message });
-    }
-  });
+  const { q, category, sort } = req.query;
+  const conditions = [];
+  const params = [];
+
+  if (q) {
+    params.push(`%${q}%`);
+    conditions.push(`(p.name ILIKE $${params.length} OR p.brand ILIKE $${params.length})`);
+  }
+  if (category) {
+    params.push(category);
+    conditions.push(`c.slug = $${params.length}`);
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const sortOptions = {
+    price_asc: 'p.price ASC',
+    price_desc: 'p.price DESC',
+    newest: 'p.created_at DESC',
+  };
+  const orderBy = sortOptions[sort] || 'p.id';
+
+  try {
+    const { rows } = await query(
+      `SELECT p.id, p.name, p.brand, p.price, p.old_price, p.stock,
+              c.name AS category
+         FROM products p
+         JOIN categories c ON c.id = p.category_id
+         ${where}
+        ORDER BY ${orderBy}`,
+      params
+    );
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 
   app.get('/api/products/:id', async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
       return res.status(400).json({ message: 'Invalid product id.' });
     }
+
+    app.get('/api/categories', async (req, res) => {
+      try {
+        const { rows } = await query('SELECT id, name, slug FROM categories ORDER BY name');
+        res.json(rows);
+      } catch (err) {
+        res.status(500).json({ message: err.message });
+      }
+    });
   
     try {
       const { rows } = await query(
