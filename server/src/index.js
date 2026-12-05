@@ -273,6 +273,23 @@ res.json({ user: safeUser, token });
       res.status(500).json({ message: err.message });
     }
   });
+
+  app.get('/api/admin/products', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+    try {
+      const { rows } = await query(
+        `SELECT p.id, p.name, p.brand, p.description, p.category_id AS "categoryId",
+                p.price, p.old_price AS "oldPrice", p.stock, c.name AS category
+           FROM products p
+           JOIN categories c ON c.id = p.category_id
+          WHERE $1::text = 'admin' OR p.seller_id = $2
+          ORDER BY p.id DESC`,
+        [req.user.role, req.user.id]
+      );
+      res.json(rows);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
   
   app.put('/api/admin/products/:id', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
@@ -362,15 +379,6 @@ app.get('/api/products', async (req, res) => {
     if (!Number.isInteger(id)) {
       return res.status(400).json({ message: 'Invalid product id.' });
     }
-
-    app.get('/api/categories', async (req, res) => {
-      try {
-        const { rows } = await query('SELECT id, name, slug FROM categories ORDER BY name');
-        res.json(rows);
-      } catch (err) {
-        res.status(500).json({ message: err.message });
-      }
-    });
   
     try {
       const { rows } = await query(
@@ -385,6 +393,15 @@ app.get('/api/products', async (req, res) => {
         return res.status(404).json({ message: 'Product not found.' });
       }
       res.json(rows[0]);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/categories', async (req, res) => {
+    try {
+      const { rows } = await query('SELECT id, name, slug FROM categories ORDER BY name');
+      res.json(rows);
     } catch (err) {
       res.status(500).json({ message: err.message });
     }

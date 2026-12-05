@@ -9,6 +9,7 @@ import Checkout from './pages/Checkout.jsx';
 import PaymentCallback from './pages/PaymentCallback.jsx';
 import Orders from './pages/Orders.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
+import Admin from './pages/Admin.jsx';
 
 function App() {
   const { user, logout } = useAuth();
@@ -24,6 +25,9 @@ function App() {
           <Link to="/orders" className="text-white">My orders</Link>
   {user ? (
     <>
+    {['admin', 'seller'].includes(user.role) && (
+  <Link to="/admin" className="text-white">Manage</Link>
+)}
       <span className="text-white">Hi, {user.full_name.split(' ')[0]}</span>
       <button className="btn btn-sm btn-outline-light" onClick={logout}>
         Logout
@@ -48,6 +52,7 @@ function App() {
         <Route path="/payment/callback" element={<PaymentCallback />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/admin" element={<Admin />} />
       </Routes>
     </>
   );
