@@ -46,7 +46,7 @@ app.get('/api/health', async (req, res) => {
       }
   
       const { password_hash, ...safeUser } = user;
-      const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
+      const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1d' });
 res.json({ user: safeUser, token });
     } catch (err) {
       res.status(500).json({ message: err.message });
