@@ -41,7 +41,7 @@ export default function Checkout() {
     setError('');
     setLoading(true);
     try {
-      await fetch(`${API}/api/orders`, {
+      const res = await fetch(`${API}/api/orders`, {
        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -68,7 +68,8 @@ export default function Checkout() {
             window.location.href = payData.authorizationUrl;
           }
       }
-    } catch {
+    } catch (err) {
+      console.error('Checkout error:', err);
       setError('Could not reach the server.');
     } finally {
       setLoading(false);
