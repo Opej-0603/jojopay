@@ -1,16 +1,25 @@
+import { useAuth } from './AuthContext.jsx';
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(() => {
-    const saved = localStorage.getItem('cart');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const { user } = useAuth();
+  const key = user ? `cart-${user.id}` : 'cart-guest';
+  const [items, setItems] = useState([]);
+  const [loadedKey, setLoadedKey] = useState(null);
 
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(items));
-  }, [items]);
+    const saved = localStorage.getItem(key);
+    setItems(saved ? JSON.parse(saved) : []);
+    setLoadedKey(key);
+  }, [key]);
+
+  useEffect(() => {
+    if (loadedKey === key) {
+      localStorage.setItem(key, JSON.stringify(items));
+    }
+  }, [items, key, loadedKey]);
 
   function addItem(product) {
     setItems((prev) => {
