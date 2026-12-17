@@ -87,12 +87,7 @@ export default function Checkout() {
         <section className="col-lg-7">
           <form onSubmit={handleSubmit} className="jp-card p-4">
             <h2 className="h5 mb-3">Delivery details</h2>
-            <div className="mb-3">
-              <label htmlFor="shippingAddress" className="form-label">Delivery address</label>
-              <textarea id="shippingAddress" name="shippingAddress" rows="3"
-                className="form-control" value={form.shippingAddress}
-                onChange={handleChange} required />
-            </div>
+          
             {hasSaved && (
               <div className="mb-3">
                 <div className="form-check border rounded p-3 ps-5 mb-2">
