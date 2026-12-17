@@ -78,6 +78,7 @@ export default function Checkout() {
 
   return (
     <main className="container py-4">
+      <Link to="/cart" className="btn btn-outline-secondary btn-sm mb-3">← Back to cart</Link>
       <h1 className="h3 mb-3">Checkout</h1>
       {error && <div className="alert alert-danger">{error}</div>}
       <div className="row g-4">

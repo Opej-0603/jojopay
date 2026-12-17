@@ -21,10 +21,11 @@ function App() {
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           
           <nav className="d-flex gap-3 align-items-center">
+          <Link to="/" className="text-white">Home</Link>
           <Link to="/cart" className="text-white">Cart ({count})</Link>
-          <Link to="/orders" className="text-white">My orders</Link>
   {user ? (
     <>
+   <Link to="/orders" className="text-white">My orders</Link>
     {['admin', 'seller'].includes(user.role) && (
   <Link to="/admin" className="text-white">Manage</Link>
 )}

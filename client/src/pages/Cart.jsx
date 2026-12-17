@@ -8,6 +8,7 @@ export default function Cart() {
   if (items.length === 0) {
     return (
       <main className="container py-4">
+        <Link to="/" className="btn btn-outline-secondary btn-sm mb-3">← Continue shopping</Link>
         <h1 className="h3 mb-3">Shopping cart</h1>
         <p>Your cart is empty.</p>
         <Link to="/" className="btn jp-btn">Continue shopping</Link>
