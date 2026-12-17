@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import 'dotenv/config';
 import express from 'express';
@@ -349,6 +350,30 @@ res.json({ user: safeUser, token });
       }
       res.status(500).json({ message: err.message });
     }
+  });
+
+  app.post('/api/admin/upload-signature', requireAuth, requireRole('admin', 'seller'), (req, res) => {
+    const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  
+    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+      return res.status(500).json({ message: 'Image uploads are not set up on the server.' });
+    }
+  
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = 'jojopay/products';
+    const toSign = `folder=${folder}&timestamp=${timestamp}`;
+    const signature = crypto
+      .createHash('sha1')
+      .update(toSign + CLOUDINARY_API_SECRET)
+      .digest('hex');
+  
+    res.json({
+      signature,
+      timestamp,
+      folder,
+      apiKey: CLOUDINARY_API_KEY,
+      cloudName: CLOUDINARY_CLOUD_NAME,
+    });
   });
 
 app.listen(PORT, () => {
