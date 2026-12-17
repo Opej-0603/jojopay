@@ -3,6 +3,7 @@ CREATE TABLE users (
   full_name     VARCHAR(120) NOT NULL,
   email         VARCHAR(160) NOT NULL UNIQUE,
   phone         VARCHAR(20)  NOT NULL,
+  address       TEXT,   
   password_hash TEXT         NOT NULL,
   role          VARCHAR(10)  NOT NULL DEFAULT 'buyer',
   created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()

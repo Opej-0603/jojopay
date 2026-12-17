@@ -34,7 +34,7 @@ app.get('/api/health', async (req, res) => {
   
     try {
       const { rows } = await query(
-        `SELECT id, full_name, email, phone, role, password_hash
+        `SELECT id, full_name, email, phone, address, role, password_hash
            FROM users WHERE email = $1`,
         [email.toLowerCase()]
       );
@@ -56,8 +56,28 @@ res.json({ user: safeUser, token });
   app.get('/api/auth/me', requireAuth, async (req, res) => {
     try {
       const { rows } = await query(
-        'SELECT id, full_name, email, phone, role FROM users WHERE id = $1',
+        'SELECT id, full_name, email, phone, address, role FROM users WHERE id = $1',
         [req.user.id]
+      );
+      res.json(rows[0]);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.put('/api/auth/profile', requireAuth, async (req, res) => {
+    const { fullName, phone, address } = req.body;
+  
+    if (!fullName || !fullName.trim() || !phone || !phone.trim()) {
+      return res.status(400).json({ message: 'Name and phone number are required.' });
+    }
+  
+    try {
+      const { rows } = await query(
+        `UPDATE users SET full_name = $1, phone = $2, address = $3
+          WHERE id = $4
+      RETURNING id, full_name, email, phone, address, role`,
+        [fullName.trim(), phone.trim(), address ? address.trim() : null, req.user.id]
       );
       res.json(rows[0]);
     } catch (err) {

@@ -35,6 +35,11 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  function updateUser(updated) {
+    localStorage.setItem('user', JSON.stringify(updated));
+    setUser(updated);
+  }
+
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!user || !token) return;
@@ -48,7 +53,7 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
