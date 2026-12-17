@@ -14,8 +14,10 @@ export default function Checkout() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
+  const [useSaved, setUseSaved] = useState(true);
 
   if (!user) return <Navigate to="/login" />;
+  const hasSaved = Boolean(user.address);
 
   if (order) {
     return (
@@ -49,8 +51,8 @@ export default function Checkout() {
         },
         body: JSON.stringify({
           items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-          shippingAddress: form.shippingAddress,
-          contactPhone: form.contactPhone,
+          shippingAddress: hasSaved && useSaved ? user.address : form.shippingAddress,
+          contactPhone: hasSaved && useSaved ? user.address : form.contactPhone,
         }),
       });
       const data = await res.json();
@@ -91,12 +93,54 @@ export default function Checkout() {
                 className="form-control" value={form.shippingAddress}
                 onChange={handleChange} required />
             </div>
-            <div className="mb-3">
-              <label htmlFor="contactPhone" className="form-label">Phone number</label>
-              <input id="contactPhone" name="contactPhone" type="tel"
-                className="form-control" value={form.contactPhone}
-                onChange={handleChange} required />
-            </div>
+            {hasSaved && (
+              <div className="mb-3">
+                <div className="form-check border rounded p-3 ps-5 mb-2">
+                  <input className="form-check-input" type="radio" id="useSaved"
+                    name="addressChoice" checked={useSaved}
+                    onChange={() => setUseSaved(true)} />
+                  <label className="form-check-label" htmlFor="useSaved">
+                    <strong>Use my saved address</strong>
+                    <div>{user.address}</div>
+                    <div>{user.phone}</div>
+                  </label>
+                </div>
+                <div className="form-check border rounded p-3 ps-5">
+                  <input className="form-check-input" type="radio" id="useOther"
+                    name="addressChoice" checked={!useSaved}
+                    onChange={() => setUseSaved(false)} />
+                  <label className="form-check-label" htmlFor="useOther">
+                    <strong>Use a different address</strong>
+                  </label>
+                </div>
+                <div className="form-text">
+                  <Link to="/profile">Edit my saved address</Link>
+                </div>
+              </div>
+            )}
+
+            {(!hasSaved || !useSaved) && (
+              <>
+                <div className="mb-3">
+                  <label htmlFor="shippingAddress" className="form-label">Delivery address</label>
+                  <textarea id="shippingAddress" name="shippingAddress" rows="3"
+                    className="form-control" value={form.shippingAddress}
+                    onChange={handleChange} required />
+                </div>
+                <div className="mb-3">
+                  <label htmlFor="contactPhone" className="form-label">Phone number</label>
+                  <input id="contactPhone" name="contactPhone" type="tel"
+                    className="form-control" value={form.contactPhone}
+                    onChange={handleChange} required />
+                </div>
+              </>
+            )}
+
+            {!hasSaved && (
+              <p className="small">
+                Tip: save an address in your <Link to="/profile">profile</Link> to check out faster next time.
+              </p>
+            )}
             <button className="btn jp-btn w-100" disabled={loading}>
               {loading ? 'Placing order...' : 'Place order'}
             </button>
