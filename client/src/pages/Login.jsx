@@ -55,6 +55,8 @@ function LoginForm() {
         }
         login(data);
         const fromOrders = location.state?.fromOrders === true;
+        const payment = location.state?.payment;
+        if (payment) return navigate('/payment/callback?reference=' + encodeURIComponent(payment), { replace: true });
         navigate(fromCart ? '/checkout' : fromOrders ? '/orders' : '/', { replace: fromCart || fromOrders });
       }
     } catch {

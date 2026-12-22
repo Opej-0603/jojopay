@@ -1,0 +1,14 @@
+.jp-shop .jp-payment { min-height:calc(100svh - 160px); padding:48px 0; display:grid; place-items:center }
+.payment-box { width:min(100%,740px); background:white; border:1px solid var(--jp-border); border-radius:18px; text-align:center; padding:clamp(24px,5vw,68px); overflow-wrap:anywhere }
+.payment-symbol { display:grid; place-items:center; width:86px; height:86px; margin:0 auto 26px; background:#faeed5; color:#805a0d; font-size:42px; border-radius:50% }
+[data-state=paid] .payment-symbol { background:#e5efe0; color:#32673c }
+.payment-box:is([data-state=failed],[data-state=review],[data-state=closed]) .payment-symbol { background:#fbe8db; color:#993f22 }
+.payment-box h1 { font-size:clamp(26px,3vw,38px); font-weight:750; letter-spacing:-.03em }
+.payment-box p { color:#526457; font-size:17px; font-weight:400; margin:12px auto 28px }
+.payment-amount { background:var(--jp-cream); border-radius:12px; padding:18px }
+.payment-amount strong { display:block; font-size:28px; margin-top:4px }
+.payment-actions { display:flex; gap:14px; margin-top:26px; flex-wrap:wrap }
+.payment-actions .btn { flex:1 1 200px; display:grid; place-items:center; min-height:48px; font-weight:650 }
+.jp-shop .payment-actions .jp-btn,.jp-shop .payment-actions .btn:hover { color:white; text-decoration:none }
+.payment-actions .jp-btn:disabled { background:#526457; color:white }
+.jp-shop .payment-box .payment-check { margin-top:22px; text-decoration:underline }

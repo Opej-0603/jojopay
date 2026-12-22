@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { API } from '../api.js';
 import ShopFrame from './ShopFrame.jsx';
 import './Orders.css';
+import { paymentPath } from './paymentSession.js';
 
 const currency = new Intl.NumberFormat('en-NG', {
   style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -34,6 +35,8 @@ function Summary({ order }) {
     </ul> : <p>Item details unavailable.</p>}
     <div className="order-total">Total <strong>{currency.format(order.total)}</strong></div>
     {order.shipping_address && <p className="order-address"><b>Delivery address</b><br />{order.shipping_address}</p>}
+    {order.status === 'pending' && order.paystack_reference &&
+      <p><Link to={paymentPath(order.paystack_reference)}>Check payment status</Link></p>}
     <button type="button" className="btn jp-btn" onClick={() => window.print()}>Print summary</button>
   </div>;
 }
@@ -42,7 +45,8 @@ function History() {
   const [orders, setOrders] = useState([]);
   const [state, setState] = useState('loading');
   const [version, setVersion] = useState(0);
-  const [selected, setSelected] = useState(null);
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(() => Number(params.get('order')) || null);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
 

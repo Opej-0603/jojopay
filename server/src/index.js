@@ -8,6 +8,7 @@ import { requireAuth, requireRole } from './middleware/auth.js';
 import cors from 'cors';
 import { startCleanup } from './jobs/cancelUnpaid.js';
 
+import { installPayments } from './payments.js';
 import { installRecovery } from './recovery.js';
 
 const app = express();
@@ -155,99 +156,12 @@ res.json({ user: safeUser, token });
     }
   });
 
-  app.post('/api/orders/:id/pay', requireAuth, async (req, res) => {
-    try {
-      const { rows } = await query(
-        `SELECT o.id, o.total, o.status, u.email
-           FROM orders o JOIN users u ON u.id = o.user_id
-          WHERE o.id = $1 AND o.user_id = $2`,
-        [req.params.id, req.user.id]
-      );
-      const order = rows[0];
-  
-      if (!order) return res.status(404).json({ message: 'Order not found.' });
-      if (order.status !== 'pending') {
-        return res.status(400).json({ message: 'This order is not waiting for payment.' });
-      }
-  
-      const reference = `jojopay-${order.id}-${Date.now()}`;
-      const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-  
-      const response = await fetch('https://api.paystack.co/transaction/initialize', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: order.email,
-          amount: Math.round(Number(order.total) * 100),
-          reference,
-          callback_url: `${clientUrl}/payment/callback`,
-        }),
-      });
-      const result = await response.json();
-  
-      if (!result.status) {
-        return res.status(502).json({ message: result.message || 'Could not start payment.' });
-      }
-  
-      await query('UPDATE orders SET paystack_reference = $1 WHERE id = $2', [reference, order.id]);
-      res.json({ authorizationUrl: result.data.authorization_url, reference });
-    } catch (err) {
-      res.status(500).json({ message: err.message });
-    }
-  });
-  
-  app.get('/api/payments/verify/:reference', requireAuth, async (req, res) => {
-    try {
-      const { rows } = await query(
-        `SELECT id, total, status FROM orders
-          WHERE paystack_reference = $1 AND user_id = $2`,
-        [req.params.reference, req.user.id]
-      );
-      const order = rows[0];
-      if (!order) return res.status(404).json({ message: 'Order not found.' });
-  
-      if (order.status === 'paid') {
-        return res.json({ orderId: order.id, status: 'paid' });
-      }
-  
-      const response = await fetch(
-        `https://api.paystack.co/transaction/verify/${encodeURIComponent(req.params.reference)}`,
-        { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
-      );
-      const result = await response.json();
-  
-      const expectedAmount = Math.round(Number(order.total) * 100);
-      const paid =
-        result.status &&
-        result.data.status === 'success' &&
-        result.data.amount === expectedAmount;
-  
-      if (!paid) {
-        return res.json({ orderId: order.id, status: 'pending', message: 'Payment not confirmed.' });
-      }
-  
-      const update = await query(
-        `UPDATE orders SET status = 'paid' WHERE id = $1 AND status = 'pending'`,
-        [order.id]
-      );
-      if (update.rowCount === 0) {
-        return res.status(409).json({
-          message: 'This order was cancelled before payment was confirmed. Please contact support for a refund.',
-        });
-      }
-      res.json({ orderId: order.id, status: 'paid' });
-    } catch (err) {
-      res.status(500).json({ message: err.message });
-    }
-  });
+  installPayments(app, { query, requireAuth });
 
   app.get('/api/orders', requireAuth, async (req, res) => {
     try {
       const { rows } = await query(
-        `SELECT o.id, o.total, o.status, o.created_at, o.shipping_address,
+        `SELECT o.id, o.total, o.status, o.created_at, o.shipping_address, o.paystack_reference,
                 COALESCE(
                   json_agg(
                     json_build_object(

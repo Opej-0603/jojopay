@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
 import ShopFrame from './ShopFrame.jsx';
 import ProductImage from './ProductImage.jsx';
 import './Checkout.css';
+import { paymentPath, rememberCart } from './paymentSession.js';
 
 const currency = new Intl.NumberFormat('en-NG', {
   style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2,
 });
 
-function Summary({ items, total, review, busy }) {
+function Summary({ items, total, review, busy, pay }) {
   return <aside className="delivery-panel">
     <h2>Order summary</h2>
     {items.map(item => <div className="delivery-item" key={item.id}>
@@ -22,6 +23,9 @@ function Summary({ items, total, review, busy }) {
     <div className="delivery-cost"><span>Subtotal</span><strong>{currency.format(total)}</strong></div>
     <div className="delivery-cost"><span>Delivery</span><span>{currency.format(0)}</span></div>
     <div className="delivery-cost delivery-total"><span>Total</span><strong>{currency.format(total)}</strong></div>
+    {review && <button className="btn jp-btn" type="button" onClick={pay} disabled={busy}>
+      {busy ? 'Starting payment…' : 'Pay ' + currency.format(total)}
+    </button>}
     {!review && <button className="btn jp-btn" form="delivery-form" type="submit" disabled={busy}>Continue to payment</button>}
     <small>Secure checkout with Paystack</small>
   </aside>;
@@ -37,6 +41,7 @@ export default function Checkout() {
 }
 
 function Delivery({ user, items, total }) {
+  const navigate = useNavigate();
   const saved = user.address?.trim();
   const [useSaved, setUseSaved] = useState(Boolean(saved));
   const [address, setAddress] = useState('');
@@ -86,7 +91,12 @@ function Delivery({ user, items, total }) {
       }
       const response = await fetch(API + '/api/orders/' + pending.id + '/pay', { method: 'POST', headers });
       const payment = await response.json();
+      if (payment.reference && response.status === 409) {
+        navigate(paymentPath(payment.reference));
+        return;
+      }
       if (!response.ok || !payment.authorizationUrl) throw new Error(payment.message || 'Payment could not start.');
+      rememberCart(user.id, pending.id, items);
       window.location.assign(payment.authorizationUrl);
     } catch (err) {
       setError(err.message || 'Please check your orders before retrying.');
@@ -104,7 +114,7 @@ function Delivery({ user, items, total }) {
       </ol>
       <div className="delivery-grid">
         <div className="delivery-panel">
-          <h2 ref={heading} tabIndex={-1}>{review ? 'Review your order' : 'Delivery details'}</h2>
+          <h2 ref={heading} tabIndex={-1}>{review ? 'Payment method' : 'Delivery details'}</h2>
           {!review ? <form id="delivery-form" onSubmit={continueToPayment}>
             <fieldset>
               <legend>Delivery address</legend>
@@ -130,20 +140,21 @@ function Delivery({ user, items, total }) {
             {error && <p className="alert alert-danger" role="alert">{error}</p>}
             <button className="btn jp-btn">Continue to payment</button>
           </form> : <>
+            <div className="delivery-options">
+              <label><input type="radio" readOnly checked />
+                <span>Paystack secure payment<small>Choose your preferred payment method on Paystack.</small></span>
+              </label>
+            </div>
             <h3>Delivery address</h3>
-            <p>{shippingAddress}<br />{contactPhone}</p>
+            <p>{shippingAddress} · {contactPhone}</p>
+            <p>Standard delivery</p>
             {!order && <button className="btn btn-outline-success" disabled={busy}
               onClick={() => { setReview(false); setError(''); }}>Edit delivery details</button>}
-            <h3>Paystack</h3>
-            <p>Continue to Paystack to choose your payment method.</p>
             {order && <p>Order #{order.id} · <Link to="/orders">View orders</Link></p>}
             {error && <p role="alert" className="alert alert-danger">{error}</p>}
-            <button className="btn jp-btn" onClick={pay} disabled={busy}>
-              {busy ? 'Starting payment…' : 'Pay ' + currency.format(amount)}
-            </button>
           </>}
         </div>
-        <Summary items={items} total={amount} review={review} busy={busy} />
+        <Summary items={items} total={amount} review={review} busy={busy} pay={pay} />
       </div>
     </main>
   </ShopFrame>;
