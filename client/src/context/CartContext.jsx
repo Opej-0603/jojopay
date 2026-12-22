@@ -82,7 +82,7 @@ export function CartProvider({ children }) {
 
   return (
     <CartContext.Provider
-      value={{ items, transferGuestCart, addItem, removeItem, updateQuantity, clearCart, count, total }}
+      value={{ ready: loadedKey === key, items, transferGuestCart, addItem, removeItem, updateQuantity, clearCart, count, total }}
     >
       {children}
     </CartContext.Provider>
