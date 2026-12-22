@@ -1,4 +1,4 @@
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import bcrypt from 'bcrypt';
 
@@ -72,27 +72,57 @@ export function installRecovery(app, { query, getClient, deliver = sendReset }) 
     }
   });
 
-  post('reset-password', async (email, { code, password }, res) => {
+  post('verify-reset-code', async (email, { code }, res) => {
     const invalid = () => res.status(400).json({ message: 'Invalid or expired code. Check your latest email or request another code.' });
     if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return invalid();
+    const client = await getClient();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(`UPDATE ${table} SET attempts = attempts + 1
+        WHERE user_id = (SELECT id FROM users WHERE email = $1)
+          AND digest NOT LIKE 'verified:%' AND attempts < 5 AND expires_at > now() RETURNING user_id,digest`, [email]);
+      const row = rows[0];
+      if (!row || !timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest(email, code)))) {
+        await client.query('COMMIT');
+        return invalid();
+      }
+      // Replace the code with a short-lived grant in the same locked transaction.
+      const resetToken = randomBytes(32).toString('hex');
+      await client.query(`UPDATE ${table} SET digest = $1, expires_at = now() + interval '10 minutes'
+        WHERE user_id = $2`, ['verified:' + digest(email, resetToken), row.user_id]);
+      await client.query('COMMIT');
+      res.json({ resetToken });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
+  post('reset-password', async (email, { resetToken, password }, res) => {
+    const expired = () => res.status(400).json({
+      message: 'Verification expired. Request another code.', restart: true,
+    });
+    if (typeof resetToken !== 'string' || !/^[a-f0-9]{64}$/.test(resetToken)) return expired();
     if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72) {
       return res.status(400).json({ message: 'Use at least 8 characters and no more than 72 bytes.' });
     }
     const client = await getClient();
     try {
       await client.query('BEGIN');
-      const { rows } = await client.query(`UPDATE ${table} SET attempts = attempts + 1
+      const { rows } = await client.query(`DELETE FROM ${table}
         WHERE user_id = (SELECT id FROM users WHERE email = $1)
-          AND attempts < 5 AND expires_at > now() RETURNING user_id,digest`, [email]);
+          AND digest = $2 AND expires_at > now() RETURNING user_id`,
+      [email, 'verified:' + digest(email, resetToken)]);
       const row = rows[0];
-      if (!row || !timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest(email, code)))) {
-        await client.query('COMMIT');
-        return invalid();
+      if (!row) {
+        await client.query('ROLLBACK');
+        return expired();
       }
       const hash = await bcrypt.hash(password, 10);
       await client.query('UPDATE users SET password_hash = $1, session_version = session_version + 1 WHERE id = $2',
         [hash, row.user_id]);
-      await client.query('DELETE FROM ' + table + ' WHERE user_id = $1', [row.user_id]);
       await client.query('COMMIT');
       res.json({ message: 'Password updated. Please log in again.' });
     } catch (error) {
