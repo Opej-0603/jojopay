@@ -8,7 +8,6 @@ import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import PaymentCallback from './pages/PaymentCallback.jsx';
 import Orders from './pages/Orders.jsx';
-import ProductDetail from './pages/ProductDetail.jsx';
 import Admin from './pages/Admin.jsx';
 import Profile from './pages/Profile.jsx';
 
@@ -18,7 +17,7 @@ function App() {
   const { count } = useCart();
   return (
     <>
-      {pathname !== "/" && <header className="jp-header py-3">
+      {pathname !== "/" && !pathname.startsWith("/products/") && <header className="jp-header py-3">
         <div className="container d-flex justify-content-between align-items-center">
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           
@@ -55,7 +54,7 @@ function App() {
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/payment/callback" element={<PaymentCallback />} />
         <Route path="/orders" element={<Orders />} />
-        <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/products/:id" element={<Home />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/profile" element={<Profile />} />
       </Routes>

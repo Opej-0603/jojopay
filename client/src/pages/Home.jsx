@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
 import './Home.css';
+import ProductDetail from './ProductDetail.jsx';
 import Browse from './Browse.jsx';
 
-const samples = new Map([
-  ['Sample Smartphone', 'phone'],
-  ['Sample Sneakers', 'sneakers'],
-]);
+import ProductImage from './ProductImage.jsx';
+
 const discounted = p => Number(p.old_price) > Number(p.price);
 const money = value => '₦' + Number(value).toLocaleString('en-NG');
 
@@ -21,23 +20,11 @@ async function list(path, signal) {
   return rows;
 }
 
-const outlines = new Map([
-  ['Sample Laptop', 'M9 12h46v32H9z M9 44l-6 8h58l-6-8 M16 19h32v18H16z'],
-  ['Sample Earbuds', 'M24 28a10 10 0 1 1 0-16v34a3 3 0 0 1-6 0V30 M40 28a10 10 0 1 0 0-16v34a3 3 0 0 0 6 0V30'],
-  ['Sample Blender', 'M18 7h28l-5 33H23z M45 12h10v15l-12 4 M22 40h20l4 17H18z M32 47v3 M21 17h8 M22 24h6'],
-]);
-const parcel = 'M6 18l26-13 26 13v29L32 60 6 47z M6 18l26 13 26-13 M32 31v29 M19 12l26 13v10';
-
 function Card({ product: p, saved, toggle }) {
   const { addItem } = useCart();
-  const image = samples.get(p.name);
   return <article>
     <Link to={`/products/${p.id}`}>
-      {image ? <img src={`/shop/${image}.jpeg`} alt="" /> :
-        <span className="jp-tile" aria-hidden="true"><svg viewBox="0 0 64 64" width="42%" fill="none" stroke="currentColor"
-            strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
-            <path d={outlines.get(p.name) || parcel} />
-          </svg></span>}
+      <ProductImage product={p} />
       {discounted(p) && <span className="jp-deal">Deal</span>}
       <small>{p.category}</small>
       <h3>{p.name}</h3>
@@ -54,14 +41,15 @@ function Card({ product: p, saved, toggle }) {
 
 export default function Home() {
   const { user } = useAuth();
+  const { id } = useParams();
   const { search } = useLocation();
-  return <Shop key={(user?.id ?? 'guest') + search} user={user} search={search} />;
+  return <Shop key={(user?.id ?? 'guest') + ':' + (id || '') + search} id={id} user={user} search={search} />;
 }
 
-function Shop({ user, search }) {
+function Shop({ user, search, id }) {
   const navigate = useNavigate();
   const params = new URLSearchParams(search);
-  const browsing = params.has('browse');
+  const browsing = !id && params.has('browse');
   const filters = Object.fromEntries(params);
   const mode = browsing ? filters.view || 'all' : 'home';
   const query = new URLSearchParams({
@@ -150,7 +138,7 @@ function Shop({ user, search }) {
       <Link to="/">
         <img src="/shop/logo.png" alt="JojoPay" />
       </Link>
-      <a href={browsing ? '#filters' : '#categories'} onClick={() => {
+      <a href={id ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
       }}>Categories ▾</a>
       <form role="search" onSubmit={e => { e.preventDefault(); browse({ ...filters, view: '', q: text.trim() }); }}>
@@ -169,7 +157,10 @@ function Shop({ user, search }) {
         </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
       </div></details>
     </nav></header>
-    {browsing ? <Browse {...{ filters, categories, status, retryButton, mode, renderGrid }}
+    {id ? <ProductDetail id={id} products={items} categories={categories}
+      saved={saved} toggle={toggle} renderCard={p =>
+        <Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={() => toggle(p.id)} />} />
+      : browsing ? <Browse {...{ filters, categories, status, retryButton, mode, renderGrid }}
       products={visible} items={items} update={next => browse(next, mode)} reset={() => browse()} /> : <main>
       <section className="jp-hero">
         <div>
@@ -205,7 +196,7 @@ function Shop({ user, search }) {
         {renderGrid(6)}
       </section>
     </main>}
-    <footer>JojoPay · <a href={browsing ? '#filters' : '#categories'} onClick={() => {
+    <footer>JojoPay · <a href={id ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
       }}>Categories</a> · <Link to="/cart">Cart</Link></footer>
   </div>;

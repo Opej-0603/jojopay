@@ -1,0 +1,37 @@
+.pd { padding:22px 0 42px; overflow-wrap:anywhere }
+.pd-path { color:#55675a; margin-bottom:18px; font-weight:400 }
+.pd-path a,.pd-feedback a { color:var(--jp-green); font-weight:700 }
+.pd-main,.pd-bottom { display:grid; grid-template-columns:45% minmax(0,1fr); gap:28px }
+.pd-main,.pd-reviews { background:white; border:1px solid var(--jp-border); border-radius:18px; padding:26px }
+.pd-art { display:grid; place-items:center; background:#f8f5ef; border-radius:14px; overflow:hidden }
+.pd-art img { width:100%; max-height:470px; object-fit:contain }
+.pd-art .jp-tile { height:100%; aspect-ratio:auto }
+.pd-info { padding:10px 3% }
+.pd-stock { display:inline-block; padding:6px 14px; border-radius:24px; background:#e5efe0; font-size:14px }
+.pd-info h1 { font-size:clamp(28px,3vw,42px); font-weight:750; letter-spacing:-.035em; margin:14px 0 6px }
+.pd-info p,.pd-reviews p { font-size:16px; font-weight:400; color:#526457; margin:10px 0 16px }
+.pd-price { font-size:32px; font-weight:800 }
+.pd-saving { color:#357044 }
+.pd-saving del { color:#607165; margin-right:12px; font-weight:400 }
+.pd-qty,.pd-actions { display:flex; align-items:center; gap:14px; margin-top:20px }
+.pd .pd-qty button { border:1px solid var(--jp-border); width:40px; height:40px; border-radius:9px; font-size:22px }
+.pd-qty button:disabled { opacity:.45 }
+.pd-actions .btn { min-height:48px; flex:1; font-weight:700 }
+.pd-actions .pd-save { border:1px solid var(--jp-green); color:var(--jp-forest) }
+.pd-save[aria-pressed=true],.pd-save:hover { background:#e5efe0 }
+.pd-feedback { margin-top:16px }
+.pd-bottom { margin-top:26px; align-items:start }
+.pd-bottom section { margin:0; min-width:0 }
+.pd-reviews strong,.pd-reviews cite { display:block; margin:14px 0 }
+.pd-bottom .jp-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+@media(max-width:1100px) {
+  .pd-bottom { grid-template-columns:1fr }
+}
+@media(max-width:760px) {
+  .pd-main { grid-template-columns:1fr; gap:16px; padding:14px }
+  .pd-art .jp-tile { aspect-ratio:2/1 }
+  .pd-info { padding:0 }
+  .pd-actions { gap:8px }
+  .pd-actions .btn { font-size:14px; padding:6px }
+  .pd-bottom .jp-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

@@ -1,86 +1,111 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
+import ProductImage from './ProductImage.jsx';
+import './ProductDetail.css';
 
-export default function ProductDetail() {
-  const { id } = useParams();
-  const { addItem } = useCart();
+const naira = value => '₦' + Number(value).toLocaleString('en-NG');
+
+function Reviews({ reviews }) {
+  return <section className="pd-reviews">
+    <h2>Customer reviews</h2>
+    {reviews.length ? <>
+      <strong>★ {(reviews.reduce((sum, r) => sum + Number(r.rating), 0) / reviews.length).toFixed(1)} / 5</strong>
+      {reviews.map((r, index) => <blockquote key={r.id ?? index}>
+        <b>{r.rating} / 5</b> {r.comment}
+        <cite>{r.author || 'Customer'}</cite>
+      </blockquote>)}
+    </> : <p>No reviews available for this product.</p>}
+  </section>;
+}
+
+export default function ProductDetail({ id, products, categories, saved, toggle, renderCard }) {
+  const { items, addItem } = useCart();
   const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [added, setAdded] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
-    setLoading(true);
-    setError('');
-    fetch(`${API}/api/products/${id}`)
-      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
-      .then(({ ok, data }) => {
-        if (ok) setProduct(data);
-        else setError(data.message);
+    const controller = new AbortController();
+    fetch(API + '/api/products/' + encodeURIComponent(id), { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error(response.status === 404
+          ? 'Product not found.' : 'Could not load this product.');
+        return response.json();
       })
-      .catch(() => setError('Could not reach the server.'))
-      .finally(() => setLoading(false));
-  }, [id]);
+      .then(data => {
+        if (!controller.signal.aborted) setProduct(data);
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) setError(err.message);
+      });
+    return () => controller.abort();
+  }, [id, retry]);
 
-  function handleAdd() {
-    addItem(product);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+  if (!product) return <main className="py-5">
+    {error ? <><p role="alert">{error}</p>
+      <button className="btn jp-btn me-3" onClick={() => { setError(''); setRetry(retry + 1); }}>Try again</button>
+      <Link to="/?browse=1">Back to products</Link></> : <p role="status">Loading product…</p>}
+  </main>;
+
+  const p = product;
+  const inCart = items.find(item => item.id === p.id)?.quantity || 0;
+  const available = Math.max(0, Number(p.stock) - inCart);
+  const amount = Math.min(quantity, available);
+  const savings = Number(p.old_price) - Number(p.price);
+  const liked = saved.includes(p.id);
+  const category = categories?.find(c => c.name === p.category);
+  const others = products.filter(item => item.id !== p.id);
+  const related = others.filter(item => item.category === p.category);
+  const reviews = Array.isArray(p.reviews) ? p.reviews.filter(r => r.rating >= 1 && r.rating <= 5) : [];
+
+  function add() {
+    if (!amount) return;
+    addItem(p, amount);
+    setMessage(amount + (amount === 1 ? ' item' : ' items') + ' added to cart.');
+    setQuantity(1);
   }
 
-  if (loading) return <main className="container py-4"><p>Loading...</p></main>;
-
-  if (error) {
-    return (
-      <main className="container py-4">
-        <div className="alert alert-danger">{error}</div>
-        <Link to="/">Back to products</Link>
-      </main>
-    );
-  }
-
-  const discount = product.old_price
-    ? Math.round((1 - Number(product.price) / Number(product.old_price)) * 100)
-    : 0;
-
-  return (
-    <main className="container py-4">
-      <p className="small">
-        <Link to="/">Home</Link> / {product.category} / {product.name}
-      </p>
-      <div className="row g-4">
-        <div className="col-md-6">
-          <div className="jp-card d-flex align-items-center justify-content-center"
-            style={{ height: 320, background: 'var(--jp-sand)' }}>
-            <span className="text-muted">Product image</span>
-          </div>
+  return <main className="pd">
+    <div className="pd-path">
+      <Link to="/">Home</Link> / <Link to={'/?browse=1&category=' + encodeURIComponent(category?.slug || '')}>
+        {p.category}</Link> / {p.name}
+    </div>
+    <div className="pd-main">
+      <div className="pd-art"><ProductImage product={p} /></div>
+      <div className="pd-info">
+        <span className="pd-stock">{p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</span>
+        <h1>{p.name}</h1>
+        {p.brand && <p>{p.brand}</p>}
+        <strong className="pd-price">{naira(p.price)}</strong>
+        {savings > 0 && <div className="pd-saving"><del>{naira(p.old_price)}</del> Save {naira(savings)}</div>}
+        <p>{p.description}</p>
+        <div className="pd-qty">
+          Quantity
+          <button disabled={amount <= 1} aria-label="Decrease quantity" onClick={() => setQuantity(amount - 1)}>−</button>
+          <output>{amount}</output>
+          <button disabled={amount >= available} aria-label="Increase quantity" onClick={() => setQuantity(amount + 1)}>+</button>
         </div>
-        <div className="col-md-6">
-          <h1 className="h3">{product.name}</h1>
-          {product.brand && <p className="mb-1">Brand: {product.brand}</p>}
-          <div className="my-3">
-            <span className="jp-price fs-3">₦{Number(product.price).toLocaleString()}</span>
-            {product.old_price && (
-              <>
-                <span className="text-decoration-line-through ms-2">
-                  ₦{Number(product.old_price).toLocaleString()}
-                </span>
-                <span className="badge bg-danger ms-2">-{discount}%</span>
-              </>
-            )}
-          </div>
-          <p>{product.description}</p>
-          <p className="small">
-            {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
-          </p>
-          <button className="btn jp-btn px-4" onClick={handleAdd} disabled={product.stock === 0}>
-            {added ? 'Added to cart' : 'Add to cart'}
+        <div className="pd-actions">
+          <button className="btn jp-btn" disabled={!available} onClick={add}>
+            {available ? 'Add to cart' : p.stock > 0 ? 'All stock in cart' : 'Sold out'}
           </button>
-          <Link to="/cart" className="btn btn-outline-secondary ms-2">View cart</Link>
+          <button className="btn pd-save" aria-pressed={liked} onClick={() => toggle(p.id)}>
+            {liked ? '♥ Saved' : '♡ Wishlist'}
+          </button>
         </div>
+        <div className="pd-feedback"><span role="status">{message}</span> <Link to="/cart">View cart →</Link></div>
       </div>
-    </main>
-  );
+    </div>
+    <div className="pd-bottom">
+      <Reviews reviews={reviews} />
+      {others.length > 0 && <section>
+        <h2>{related.length ? 'Related products' : 'More products'}</h2>
+        <div className="jp-grid">{(related.length ? related : others).slice(0, 3).map(renderCard)}</div>
+      </section>}
+    </div>
+  </main>;
 }
