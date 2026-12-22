@@ -4,10 +4,18 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
 
+import ForgotPassword from './ForgotPassword.jsx';
 import PasswordField from './PasswordField.jsx';
 import AuthLayout from './AuthLayout.jsx';
 
 export default function Login() {
+  const location = useLocation();
+  return new URLSearchParams(location.search).has('forgot')
+    ? <ForgotPassword initialEmail={location.state?.email || ''} />
+    : <LoginForm />;
+}
+
+function LoginForm() {
   const { transferGuestCart } = useCart();
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -58,6 +66,9 @@ export default function Login() {
 
   return <AuthLayout title="Welcome back"
     subtitle={fromCart ? 'Log in to review your cart and continue to checkout.' : 'Log in to continue shopping.'}>
+    {location.state?.resetDone && <div role="status" className="alert alert-success">
+      Password updated. Log in with your new password.
+    </div>}
     {justRegistered && <div role="status" className="alert alert-success">
       Account created. Log in to start shopping.
     </div>}
@@ -67,6 +78,8 @@ export default function Login() {
       <input id="email" name="email" type="email" autoComplete="email" required
         placeholder="you@example.com" value={form.email} onChange={handleChange} />
       <PasswordField placeholder="Enter your password" value={form.password} onChange={handleChange} />
+      <Link className="forgot-link" to="/login?forgot=1"
+        state={{ email: form.email, fromCart, fromOrders: location.state?.fromOrders === true }}>Forgot password?</Link>
       <button type="submit" className="btn jp-btn" disabled={loading}>
         {loading ? 'Logging in…' : 'Log in'}
       </button>

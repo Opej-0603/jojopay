@@ -8,10 +8,14 @@ import { requireAuth, requireRole } from './middleware/auth.js';
 import cors from 'cors';
 import { startCleanup } from './jobs/cancelUnpaid.js';
 
+import { installRecovery } from './recovery.js';
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
+
+installRecovery(app, { query, getClient });
 
 app.get('/', (req, res) => {
   res.send('JojoPay API is running');
@@ -35,7 +39,8 @@ app.get('/api/health', async (req, res) => {
   
     try {
       const { rows } = await query(
-        `SELECT id, full_name, email, phone, address, role, password_hash
+        `SELECT id, full_name, email, phone, address, role, password_hash,
+                  COALESCE((to_jsonb(users)->>'session_version')::int, 0) AS session_version
            FROM users WHERE email = $1`,
         [email.toLowerCase()]
       );
@@ -46,8 +51,8 @@ app.get('/api/health', async (req, res) => {
         return res.status(401).json({ message: 'Invalid email or password.' });
       }
   
-      const { password_hash, ...safeUser } = user;
-      const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1d' });
+      const { password_hash, session_version, ...safeUser } = user;
+      const token = jwt.sign({ id: user.id, role: user.role, session_version }, process.env.JWT_SECRET, { expiresIn: '1d' });
 res.json({ user: safeUser, token });
     } catch (err) {
       res.status(500).json({ message: err.message });
