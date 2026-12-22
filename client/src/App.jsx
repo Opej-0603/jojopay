@@ -1,4 +1,4 @@
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import Home from './pages/Home.jsx';
 import Register from './pages/Register.jsx';
 import Login from './pages/Login.jsx';
@@ -13,11 +13,12 @@ import Admin from './pages/Admin.jsx';
 import Profile from './pages/Profile.jsx';
 
 function App() {
+  const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const { count } = useCart();
   return (
     <>
-      <header className="jp-header py-3">
+      {pathname !== "/" && <header className="jp-header py-3">
         <div className="container d-flex justify-content-between align-items-center">
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           
@@ -45,7 +46,7 @@ function App() {
 </nav>
 
         </div>
-      </header>
+      </header>}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/register" element={<Register />} />
