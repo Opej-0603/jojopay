@@ -9,6 +9,7 @@ import cors from 'cors';
 import { startCleanup } from './jobs/cancelUnpaid.js';
 
 import { installPayments } from './payments.js';
+import { installAccount } from './account.js';
 import { installRecovery } from './recovery.js';
 
 const app = express();
@@ -157,6 +158,7 @@ res.json({ user: safeUser, token });
   });
 
   installPayments(app, { query, requireAuth });
+  installAccount(app, { query, getClient, requireAuth, requireRole });
 
   app.get('/api/orders', requireAuth, async (req, res) => {
     try {

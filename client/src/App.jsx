@@ -8,6 +8,7 @@ import Checkout from './pages/Checkout.jsx';
 import PaymentCallback from './pages/PaymentCallback.jsx';
 import Orders from './pages/Orders.jsx';
 import Admin from './pages/Admin.jsx';
+import AccountPages from './pages/AccountPages.jsx';
 import Profile from './pages/Profile.jsx';
 
 function App() {
@@ -16,7 +17,8 @@ function App() {
   const { count } = useCart();
   return (
     <>
-      {pathname !== "/" && pathname !== "/cart" && pathname !== "/login" && pathname !== "/register" && pathname !== "/orders" && pathname !== "/checkout" && pathname !== "/payment/callback" && !pathname.startsWith("/products/") && <header className="jp-header py-3">
+      {!['/', '/cart', '/login', '/register', '/orders', '/checkout', '/payment/callback',
+        '/profile', '/security', '/addresses', '/order-requests'].includes(pathname) && !pathname.startsWith("/products/") && <header className="jp-header py-3">
         <div className="container d-flex justify-content-between align-items-center">
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           
@@ -55,6 +57,9 @@ function App() {
         <Route path="/orders" element={<Orders />} />
         <Route path="/products/:id" element={<Home />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/addresses" element={<AccountPages page="addresses" />} />
+        <Route path="/security" element={<AccountPages page="security" />} />
+        <Route path="/order-requests" element={<AccountPages page="requests" />} />
         <Route path="/profile" element={<Profile />} />
       </Routes>
     </>

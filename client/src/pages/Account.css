@@ -1,0 +1,38 @@
+.account-form h2 { margin-bottom:22px }
+.account-form form { max-width:720px }
+.account-form label { display:block; font-weight:600; margin:16px 0 6px }
+.account-form :is(input,select,textarea) { display:block; width:100%; font:400 16px/1.5 Arial,sans-serif; padding:11px 13px; border:1px solid var(--jp-border); border-radius:9px; color:inherit; background:white }
+.account-form label :is(input,select,textarea) { margin-top:7px }
+.account-form input:is(:disabled,[readonly]) { background:var(--jp-cream) }
+.account-form .auth-password input { padding-right:74px }
+.account-form .auth-password + p,.account-form form p { margin:16px 0 }
+.account-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:18px 0 }
+.account-form .account-actions a,.account-form > a { color:#32673c; text-decoration:underline }
+.jp-shop .account-actions .jp-btn,.jp-shop .account-actions .btn:hover { color:white; text-decoration:none }
+.account-actions .btn,.account-form .jp-btn { padding:10px 18px; border-radius:9px }
+.account-entry { padding:18px; border:1px solid var(--jp-border); border-radius:12px; margin-bottom:18px }
+.account-entry p { white-space:pre-line; margin:8px 0 }
+.account-entry .account-actions { margin-bottom:0 }
+.account-steps { list-style:none; margin:14px 0 24px; padding:0 }
+.account-steps li { display:flex; align-items:center; gap:18px; position:relative; padding:14px 0 }
+.account-steps li:not(:last-child)::after { content:''; position:absolute; top:50%; height:100%; width:2px; left:20px; background:var(--jp-border) }
+.account-steps b { z-index:1; background:#edf2e8; display:grid; place-items:center; border-radius:50%; width:42px; height:42px; flex:none }
+.account-steps .reached b { background:var(--jp-green); color:white }
+.account-steps small { display:block; color:#526457; font-weight:400; font-size:14px }
+.jp-invoice table { width:100%; margin:22px 0 }
+.jp-invoice :is(td,th) { padding:14px 8px; border-bottom:1px solid var(--jp-border) }
+.jp-invoice tr > :last-child { text-align:right }
+.jp-invoice thead,.jp-invoice tfoot { background:#faeed5 }
+.jp-invoice tfoot { font-size:18px }
+@media(max-width:600px){
+  .account-actions { gap:8px }
+  .account-actions .btn { padding:9px 12px }
+  .jp-invoice :is(td,th) { padding:12px 4px; font-size:14px }
+  .jp-orders aside a { font-size:14px; padding:9px }
+}
+@media print {
+  body:has(.jp-invoice) :is(.jp-shop header,.jp-shop footer,.jp-orders aside,.jp-orders > p,.jp-orders h1,.account-actions,.account-form button) { display:none }
+  .jp-invoice tr { break-inside:avoid }
+  .jp-invoice { color:black }
+  .order-detail .account-actions { display:none }
+}

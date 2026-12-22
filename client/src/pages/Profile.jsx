@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import AccountLayout from './AccountLayout.jsx';
 import { API } from '../api.js';
 
 export default function Profile() {
@@ -44,6 +45,10 @@ export default function Profile() {
     e.preventDefault();
     setError('');
     setMessage('');
+    if (!/^\+?\d{7,15}$/.test(form.phone.replace(/[\s()-]/g, ''))) {
+      setError('Enter a phone number with 7 to 15 digits.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`${API}/api/auth/profile`, {
@@ -69,14 +74,14 @@ export default function Profile() {
   }
 
   return (
-    <main className="container py-4" style={{ maxWidth: 560 }}>
-      <Link to="/" className="btn btn-outline-secondary btn-sm mb-3">← Continue shopping</Link>
-      <h1 className="h3 mb-3">My profile</h1>
+    <AccountLayout title="My profile" subtitle="Manage your personal information.">
+      <div className="order-panel account-form">
+      <h2>Personal details</h2>
       {loading && <p>Loading...</p>}
       {error && <div className="alert alert-danger">{error}</div>}
       {message && <div className="alert alert-success">{message}</div>}
-      {!loading && (
-        <form onSubmit={handleSubmit} className="jp-card p-4">
+      {!loading && email && (
+        <form onSubmit={handleSubmit} className="mb-3">
           <div className="mb-3">
             <label htmlFor="email" className="form-label">Email</label>
             <input id="email" className="form-control" value={email} disabled />
@@ -93,7 +98,7 @@ export default function Profile() {
               value={form.phone} onChange={handleChange} required />
           </div>
           <div className="mb-3">
-            <label htmlFor="address" className="form-label">Delivery address</label>
+            <label htmlFor="address" className="form-label">Default delivery address</label>
             <textarea id="address" name="address" rows="3" className="form-control"
               value={form.address} onChange={handleChange} />
           </div>
@@ -102,6 +107,8 @@ export default function Profile() {
           </button>
         </form>
       )}
-    </main>
+      <Link to="/addresses">Manage saved addresses →</Link>
+      </div>
+    </AccountLayout>
   );
 }

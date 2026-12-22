@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { API } from '../api.js';
-import ShopFrame from './ShopFrame.jsx';
+import AccountLayout from './AccountLayout.jsx';
+import OrderPages from './OrderPages.jsx';
 import './Orders.css';
 import { paymentPath } from './paymentSession.js';
 
@@ -37,6 +38,13 @@ function Summary({ order }) {
     {order.shipping_address && <p className="order-address"><b>Delivery address</b><br />{order.shipping_address}</p>}
     {order.status === 'pending' && order.paystack_reference &&
       <p><Link to={paymentPath(order.paystack_reference)}>Check payment status</Link></p>}
+    <div className="account-actions">
+      <Link className="btn jp-btn" to={'/orders?order=' + order.id + '&view=track'}>Track order</Link>
+      <Link className="btn btn-outline-success" to={'/orders?order=' + order.id + '&view=invoice'}>
+        {['paid','processing','shipped','delivered'].includes(order.status) ? 'View receipt' : 'View invoice'}
+      </Link>
+      <Link className="btn btn-outline-success" to={'/orders?order=' + order.id + '&view=request'}>Returns &amp; cancellations</Link>
+    </div>
     <button type="button" className="btn jp-btn" onClick={() => window.print()}>Print summary</button>
   </div>;
 }
@@ -86,18 +94,13 @@ function History() {
       order.items?.some(item => item.name?.toLowerCase().includes(term))));
   const current = filtered.find(order => order.id === selected);
 
-  return <ShopFrame>
-    <main className="jp-orders">
-      <h1>My orders</h1>
-      <p>View purchases, payments and delivery updates.</p>
-      <div className="order-layout">
-        <aside className="order-panel">
-          <h2>My account</h2>
-          <Link aria-current="page" to="/orders">Orders</Link>
-          <Link to="/profile">Profile &amp; address</Link>
-          <Link to="/?browse=1&view=saved">Wishlist</Link>
-          <Link to="/?browse=1">Continue shopping</Link>
-        </aside>
+  const view = params.get('view');
+  if (state === 'ready' && ['track', 'invoice', 'request'].includes(view)) {
+    return <OrderPages key={view + params.get('order')} view={view}
+      order={orders.find(o => String(o.id) === params.get('order'))} refresh={refresh} />;
+  }
+
+  return <AccountLayout title="My orders" subtitle="View purchases, payments and delivery updates.">
         <div className="order-panel order-list">
           <div className="order-top">
             <h2>Your orders</h2>
@@ -136,9 +139,7 @@ function History() {
             {current && <Summary order={current} />}
           </>)}
         </div>
-      </div>
-    </main>
-  </ShopFrame>;
+  </AccountLayout>;
 }
 
 export default function Orders() {

@@ -6,6 +6,7 @@ import { API } from '../api.js';
 import ShopFrame from './ShopFrame.jsx';
 import ProductImage from './ProductImage.jsx';
 import './Checkout.css';
+import { accountApi } from './accountApi.js';
 import { paymentPath, rememberCart } from './paymentSession.js';
 
 const currency = new Intl.NumberFormat('en-NG', {
@@ -42,7 +43,16 @@ export default function Checkout() {
 
 function Delivery({ user, items, total }) {
   const navigate = useNavigate();
-  const saved = user.address?.trim();
+  const [book, setBook] = useState([]);
+  const [selected, setSelected] = useState(0);
+  const saved = book[selected]?.address || user.address?.trim();
+  useEffect(() => {
+    const controller = new AbortController();
+    accountApi('account/addresses', { signal: controller.signal }).then(data => {
+      if (Array.isArray(data.entries)) setBook(data.entries);
+    }).catch(() => { /* Keep the profile address available offline. */ });
+    return () => controller.abort();
+  }, []);
   const [useSaved, setUseSaved] = useState(Boolean(saved));
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState(user.phone || '');
@@ -124,6 +134,10 @@ function Delivery({ user, items, total }) {
                 <label><input type="radio" name="address" checked={!useSaved} onChange={() => setUseSaved(false)} />
                   Use another address</label>
               </div>}
+              {book.length > 1 && useSaved && <select className="form-select mt-3" aria-label="Saved delivery address"
+                value={selected} onChange={e => setSelected(Number(e.target.value))}>
+                {book.map((entry, i) => <option key={i} value={i}>{entry.label} · {entry.address}</option>)}
+              </select>}
               {!useSaved && <textarea aria-label="Delivery address" placeholder="Street, city and state"
                 rows="3" autoComplete="street-address" required value={address} onChange={e => setAddress(e.target.value)} />}
             </fieldset>
