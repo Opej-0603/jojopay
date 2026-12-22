@@ -16,7 +16,7 @@ function App() {
   const { count } = useCart();
   return (
     <>
-      {pathname !== "/" && pathname !== "/cart" && !pathname.startsWith("/products/") && <header className="jp-header py-3">
+      {pathname !== "/" && pathname !== "/cart" && pathname !== "/login" && !pathname.startsWith("/products/") && <header className="jp-header py-3">
         <div className="container d-flex justify-content-between align-items-center">
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           

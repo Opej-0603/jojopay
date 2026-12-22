@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useCart } from '../context/CartContext.jsx';
+import ShopFrame from './ShopFrame.jsx';
 import { API } from '../api.js';
-import './Home.css';
 import ProductDetail from './ProductDetail.jsx';
 import Cart from './Cart.jsx';
 import Browse from './Browse.jsx';
@@ -37,8 +36,6 @@ function Shop({ user, search, id, cart }) {
     q: filters.q || '', category: filters.category || '',
     sort: filters.sort || (browsing ? 'newest' : ''),
   }).toString();
-  const { logout } = useAuth();
-  const { count } = useCart();
   const key = 'jp-wishlist-' + (user?.id ?? 'guest');
   const [saved, setSaved] = useState(() => {
     try {
@@ -61,7 +58,6 @@ function Shop({ user, search, id, cart }) {
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState('loading');
-  const [text, setText] = useState(filters.q || '');
   useEffect(() => { window.scrollTo(0, 0); }, []);
   const [retry, setRetry] = useState(0);
 
@@ -127,30 +123,9 @@ function Shop({ user, search, id, cart }) {
         </div>
   </>;
 
-  return <div className="jp-shop">
-    <header><nav>
-      <Link to="/">
-        <img src="/shop/logo.png" alt="JojoPay" />
-      </Link>
-      <a href={cart || id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
-        if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
-      }}>Categories ▾</a>
-      <form role="search" onSubmit={e => { e.preventDefault(); browse({ ...filters, view: '', q: text.trim() }); }}>
-        <input type="search" aria-label="Search products" placeholder="Search products, brands and more…"
-          value={text} onChange={e => setText(e.target.value)} />
-        <button aria-label="Search">→</button>
-      </form>
-      <Link to={user ? '/orders' : '/login'}>Orders</Link>
-      <button onClick={() => browse({}, 'saved')}>Wishlist</button>
-      <Link to="/cart" aria-live="polite">Cart ({count})</Link>
-      <details><summary>Account</summary><div>
-        {user ? <>
-          <Link to="/profile">Profile</Link>
-          {['admin','seller'].includes(user.role) && <Link to="/admin">Manage</Link>}
-          <button onClick={logout}>Logout</button>
-        </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
-      </div></details>
-    </nav></header>
+  return <ShopFrame initialText={filters.q}
+    categoryLink={cart || id || wishlist ? undefined : browsing ? '#filters' : '#categories'}
+    onSearch={q => browse({ ...filters, view: '', q })}>
     {cart ? <Cart /> : id ? <ProductDetail id={id} products={items} categories={categories}
       saved={saved} toggle={toggle} renderCard={p =>
         <Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={() => toggle(p.id)} />} />
@@ -192,8 +167,5 @@ function Shop({ user, search, id, cart }) {
         {renderGrid(6)}
       </section>
     </main>}
-    <footer>JojoPay · <a href={cart || id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
-        if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
-      }}>Categories</a> · <Link to="/cart">Cart</Link></footer>
-  </div>;
+  </ShopFrame>;
 }

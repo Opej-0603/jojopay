@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
+import './Home.css';
+
+export default function ShopFrame({ children, categoryLink = '/?browse=1#filters', initialText = '', onSearch }) {
+  const { user, logout } = useAuth();
+  const { count } = useCart();
+  const navigate = useNavigate();
+  const [text, setText] = useState(initialText);
+  const browsing = categoryLink === '#filters';
+  function search(q) {
+    if (onSearch) onSearch(q);
+    else navigate('/?browse=1&q=' + encodeURIComponent(q));
+  }
+
+  return <div className="jp-shop">
+    <header><nav>
+      <Link to="/">
+        <img src="/shop/logo.png" alt="JojoPay" />
+      </Link>
+      <a href={categoryLink} onClick={() => {
+        if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
+      }}>Categories ▾</a>
+      <form role="search" onSubmit={e => { e.preventDefault(); search(text.trim()); }}>
+        <input type="search" aria-label="Search products" placeholder="Search products, brands and more…"
+          value={text} onChange={e => setText(e.target.value)} />
+        <button aria-label="Search">→</button>
+      </form>
+      <Link to={user ? '/orders' : '/login'}>Orders</Link>
+      <button onClick={() => navigate('/?browse=1&view=saved')}>Wishlist</button>
+      <Link to="/cart" aria-live="polite">Cart ({count})</Link>
+      <details><summary>Account</summary><div>
+        {user ? <>
+          <Link to="/profile">Profile</Link>
+          {['admin','seller'].includes(user.role) && <Link to="/admin">Manage</Link>}
+          <button onClick={logout}>Logout</button>
+        </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
+      </div></details>
+    </nav></header>
+    {children}
+    <footer>JojoPay · <a href={categoryLink} onClick={() => {
+        if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
+      }}>Categories</a> · <Link to="/cart">Cart</Link></footer>
+  </div>;
+}
