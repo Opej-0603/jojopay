@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
 
 export default function Login() {
+    const { transferGuestCart } = useCart();
     const navigate = useNavigate();
     const { login } = useAuth();
     const location = useLocation();
@@ -30,8 +32,17 @@ export default function Login() {
         if (!res.ok) {
           setError(data.message);
         } else {
-            login(data);
-          navigate('/');
+          const fromCart = location.state?.fromCart === true;
+          if (fromCart) {
+            try {
+              transferGuestCart(data.user.id);
+            } catch {
+              setError('Could not combine the carts. Check browser storage and try again.');
+              return;
+            }
+          }
+          login(data);
+          navigate(fromCart ? '/checkout' : '/', { replace: fromCart });
         }
       } catch {
         setError('Could not reach the server.');

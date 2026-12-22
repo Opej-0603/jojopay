@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
 import './Home.css';
 import ProductDetail from './ProductDetail.jsx';
+import Cart from './Cart.jsx';
 import Browse from './Browse.jsx';
 
 import Card, { discounted } from './ProductCard.jsx';
@@ -18,17 +19,17 @@ async function list(path, signal) {
   return rows;
 }
 
-export default function Home() {
+export default function Home({ cart = false }) {
   const { user } = useAuth();
   const { id } = useParams();
   const { search } = useLocation();
-  return <Shop key={(user?.id ?? 'guest') + ':' + (id || '') + search} id={id} user={user} search={search} />;
+  return <Shop key={(user?.id ?? 'guest') + ':' + (cart ? 'cart' : id || '') + search} cart={cart} id={id} user={user} search={search} />;
 }
 
-function Shop({ user, search, id }) {
+function Shop({ user, search, id, cart }) {
   const navigate = useNavigate();
   const params = new URLSearchParams(search);
-  const browsing = !id && params.has('browse');
+  const browsing = !cart && !id && params.has('browse');
   const wishlist = browsing && params.get('view') === 'saved';
   const filters = wishlist ? {} : Object.fromEntries(params);
   const mode = browsing ? filters.view || 'all' : 'home';
@@ -65,14 +66,16 @@ function Shop({ user, search, id }) {
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
+    if (cart) return;
     const controller = new AbortController();
     list('categories', controller.signal).then(setCategories).catch(() => {
       if (!controller.signal.aborted) setCategories(null);
     });
     return () => controller.abort();
-  }, [retry]);
+  }, [cart, retry]);
 
   useEffect(() => {
+    if (cart) return;
     const controller = new AbortController();
     const { signal } = controller;
     setStatus('loading');
@@ -83,7 +86,7 @@ function Shop({ user, search, id }) {
       }
     }).catch(() => { if (!signal.aborted) setStatus('error'); });
     return () => controller.abort();
-  }, [query, retry]);
+  }, [cart, query, retry]);
 
   function toggle(id) {
     const next = saved.includes(id) ? saved.filter(x => x !== id) : [...saved, id];
@@ -129,7 +132,7 @@ function Shop({ user, search, id }) {
       <Link to="/">
         <img src="/shop/logo.png" alt="JojoPay" />
       </Link>
-      <a href={id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
+      <a href={cart || id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
       }}>Categories ▾</a>
       <form role="search" onSubmit={e => { e.preventDefault(); browse({ ...filters, view: '', q: text.trim() }); }}>
@@ -148,7 +151,7 @@ function Shop({ user, search, id }) {
         </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
       </div></details>
     </nav></header>
-    {id ? <ProductDetail id={id} products={items} categories={categories}
+    {cart ? <Cart /> : id ? <ProductDetail id={id} products={items} categories={categories}
       saved={saved} toggle={toggle} renderCard={p =>
         <Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={() => toggle(p.id)} />} />
       : wishlist ? <Wishlist products={items} saved={saved} toggle={toggle}
@@ -189,7 +192,7 @@ function Shop({ user, search, id }) {
         {renderGrid(6)}
       </section>
     </main>}
-    <footer>JojoPay · <a href={id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
+    <footer>JojoPay · <a href={cart || id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
       }}>Categories</a> · <Link to="/cart">Cart</Link></footer>
   </div>;

@@ -1,0 +1,33 @@
+.jp-shop .jp-cart { padding:32px 1% 52px; min-height:calc(100vh - 150px); overflow-wrap:anywhere }
+.jp-cart h1 { font-size:clamp(30px,3vw,42px); font-weight:750; letter-spacing:-.035em }
+.jp-cart p,.cart-summary small { color:#526457; font-weight:400 }
+.cart-layout { display:grid; grid-template-columns:minmax(0,1.76fr) minmax(350px,1fr); gap:24px; align-items:start; margin-top:24px }
+.jp-cart .cart-panel,.cart-back { background:white; border:1px solid var(--jp-border); border-radius:18px; padding:24px; margin:0 }
+.cart-row,.cart-line { display:grid; align-items:center; gap:20px; grid-template-columns:128px minmax(0,1fr) auto; padding:22px 0 }
+.cart-row + .cart-row,.cart-line + .cart-line,.cart-line + .cart-cost { border-top:1px solid #e3ebde }
+.jp-cart img,.jp-cart .jp-tile { width:100%; aspect-ratio:1.18; object-fit:cover; border-radius:10px }
+.cart-info { display:grid; justify-items:start; gap:9px; font-size:17px }
+.cart-info strong,.cart-empty a { color:var(--jp-green) }
+.jp-cart .cart-info button:not(.btn) { color:#944126; font-size:14px; text-decoration:underline }
+.cart-step { display:flex; align-items:center; justify-content:space-between; min-width:130px; background:var(--jp-cream); border:1px solid var(--jp-border); border-radius:9px }
+.jp-cart .cart-step button:not(.btn) { width:44px; height:44px; font-size:21px }
+.cart-step button:disabled { opacity:.35 }
+.cart-line { grid-template-columns:72px minmax(0,1fr) auto; gap:12px; padding:14px 0 }
+.cart-cost { display:flex; justify-content:space-between; gap:12px; padding:10px 0 }
+.cart-total { padding:12px; border-radius:9px; background:#faeed5; margin:8px 0 18px; font-size:20px }
+.jp-cart .jp-btn { display:grid; place-items:center; color:white; min-height:46px }
+.cart-summary small { display:block; margin-top:12px }
+.cart-back { display:inline-block; margin-top:26px; padding:12px 30px; border-radius:9px }
+.cart-empty { text-align:center }
+.cart-empty p { margin-top:14px }
+@media(max-width:1050px) {
+  .cart-layout { grid-template-columns:1fr }
+}
+@media(max-width:600px) {
+  .jp-cart .cart-panel { padding:16px }
+  .cart-row { grid-template-columns:86px minmax(0,1fr); gap:12px }
+  .cart-step { grid-column:2; justify-self:start }
+  .cart-info { font-size:15px }
+  .cart-line { grid-template-columns:48px minmax(0,1fr) auto; gap:8px; font-size:13px }
+  .cart-back { width:100%; text-align:center }
+}

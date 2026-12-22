@@ -17,7 +17,7 @@ export default function Checkout() {
   const [useSaved, setUseSaved] = useState(true);
 
   if (!user) return <Navigate to="/login" />;
-  const hasSaved = Boolean(user.address);
+  const hasSaved = Boolean(user.address && user.phone);
 
   if (order) {
     return (
@@ -52,7 +52,7 @@ export default function Checkout() {
         body: JSON.stringify({
           items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
           shippingAddress: hasSaved && useSaved ? user.address : form.shippingAddress,
-          contactPhone: hasSaved && useSaved ? user.address : form.contactPhone,
+          contactPhone: hasSaved && useSaved ? user.phone : form.contactPhone,
         }),
       });
       const data = await res.json();

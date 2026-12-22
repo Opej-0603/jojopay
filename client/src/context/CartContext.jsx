@@ -45,6 +45,21 @@ export function CartProvider({ children }) {
     });
   }
 
+  // Only transfer guest items after a successful sign-in from the cart.
+  function transferGuestCart(userId) {
+    if (user || !items.length || userId == null) return;
+    const target = 'cart-' + userId;
+    const existing = JSON.parse(localStorage.getItem(target) || '[]');
+    const merged = new Map(existing.map(item => [item.id, item]));
+    for (const item of items) {
+      const previous = merged.get(item.id);
+      const quantity = Math.min(item.stock, item.quantity + (previous?.quantity || 0));
+      merged.set(item.id, { ...item, quantity });
+    }
+    localStorage.setItem(target, JSON.stringify([...merged.values()]));
+    localStorage.removeItem('cart-guest');
+  }
+
   function removeItem(id) {
     setItems((prev) => prev.filter((i) => i.id !== id));
   }
@@ -67,7 +82,7 @@ export function CartProvider({ children }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQuantity, clearCart, count, total }}
+      value={{ items, transferGuestCart, addItem, removeItem, updateQuantity, clearCart, count, total }}
     >
       {children}
     </CartContext.Provider>
