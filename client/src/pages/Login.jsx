@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
 
+import PasswordField from './PasswordField.jsx';
 import AuthLayout from './AuthLayout.jsx';
 
 export default function Login() {
@@ -11,7 +12,6 @@ export default function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const location = useLocation();
-  const [shown, setShown] = useState(false);
   const fromCart = location.state?.fromCart === true;
   const justRegistered = location.state?.registered;
   const [form, setForm] = useState({ email: '', password: '' });
@@ -65,18 +65,11 @@ export default function Login() {
       <label htmlFor="email">Email address</label>
       <input id="email" name="email" type="email" autoComplete="email" required
         placeholder="you@example.com" value={form.email} onChange={handleChange} />
-      <label htmlFor="password">Password</label>
-      <div className="auth-password">
-        <input id="password" name="password" type={shown ? 'text' : 'password'}
-          autoComplete="current-password" placeholder="Enter your password"
-          value={form.password} onChange={handleChange} required />
-        <button type="button" aria-controls="password" aria-label={shown ? 'Hide password' : 'Show password'}
-          onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
-      </div>
+      <PasswordField placeholder="Enter your password" value={form.password} onChange={handleChange} />
       <button type="submit" className="btn jp-btn" disabled={loading}>
         {loading ? 'Logging in…' : 'Log in'}
       </button>
     </form>
-    <p className="auth-switch">New to JojoPay? <Link to="/register">Create an account</Link></p>
+    <p className="auth-switch">New to JojoPay? <Link to="/register" state={{ fromCart }}>Create an account</Link></p>
   </AuthLayout>;
 }

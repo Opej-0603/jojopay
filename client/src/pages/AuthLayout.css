@@ -36,3 +36,8 @@
   .auth-panel { padding:26px 18px }
   .auth-panel p { margin-bottom:24px }
 }
+.auth-register label { margin:14px 0 5px }
+.auth-register small { display:block; color:#526457; margin-top:6px; font-weight:400 }
+.auth-register .jp-btn { margin-top:22px }
+.auth-panel:has(.auth-register) { padding-block:clamp(24px,3vw,42px) }
+.auth-panel:has(.auth-register) > p:first-of-type { margin-bottom:22px }
