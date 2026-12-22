@@ -1,0 +1,51 @@
+.jp-shop .jp-orders { padding:34px 1% 52px; min-height:calc(100svh - 160px); overflow-wrap:anywhere }
+.jp-orders h1 { font-size:clamp(30px,3vw,42px); font-weight:750; letter-spacing:-.04em }
+.jp-orders p { color:#526457; font-weight:400; font-size:16px }
+.order-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:24px; margin-top:26px; align-items:start }
+.order-panel { background:white; padding:24px; border-radius:18px; border:1px solid var(--jp-border); min-width:0 }
+.jp-orders aside { display:grid; gap:6px; padding:18px }
+.jp-orders aside h2 { margin:6px 10px 14px }
+.jp-orders aside a { padding:12px; border-radius:9px }
+.jp-orders aside a[aria-current],.jp-orders thead { background:#faeed5 }
+.order-top,.order-filters,.order-detail li,.order-total { display:flex; align-items:center; justify-content:space-between; gap:14px }
+.order-top,.order-filters { margin-bottom:20px }
+.order-filters input,.order-filters select { border:1px solid var(--jp-border); border-radius:9px; padding:11px; color:inherit; background:white; min-width:0 }
+.order-filters input { flex:1 }
+.jp-orders .order-list button:not(.btn),.order-list p a { color:#32673c; font-weight:700; text-decoration:underline; text-underline-offset:3px }
+.order-list table { width:100%; border-collapse:separate; border-spacing:0 }
+.order-list th,.order-list td { padding:14px 10px }
+.order-list tbody :is(th,td) { border-bottom:1px solid #e2eadb; padding-block:21px }
+.order-list thead th:first-child { border-radius:9px 0 0 9px }
+.order-list thead th:last-child { border-radius:0 9px 9px 0 }
+.order-list .chosen { background:var(--jp-cream) }
+.order-status { display:inline-block; padding:5px 13px; font-size:14px; border-radius:30px; background:#edf0eb; text-transform:capitalize; font-weight:600 }
+.order-status:is([data-status=paid],[data-status=delivered]) { background:#e5efe0; color:#2d6134 }
+.order-status[data-status=pending] { background:#fbe8db; color:#88401a }
+.order-status:is([data-status=processing],[data-status=shipped]) { background:#e4eff7; color:#245778 }
+.order-detail { margin-top:24px; border:1px solid var(--jp-border); border-radius:12px; padding:20px }
+.order-detail h3 { font-weight:700; font-size:20px }
+.order-detail ul { list-style:none; padding:0 }
+.order-detail li { padding:8px 0; font-weight:400 }
+.order-total { padding:12px 0; border-top:1px solid var(--jp-border) }
+.order-address { white-space:pre-line }
+@media(max-width:1000px) {
+  .order-layout { grid-template-columns:1fr; gap:16px }
+  .jp-orders aside { display:flex; flex-wrap:wrap; padding:10px }
+  .jp-orders aside h2 { width:100%; margin:5px 10px }
+}
+@media(max-width:690px) {
+  .order-panel { padding:14px }
+  .order-filters { flex-direction:column; align-items:stretch; gap:8px }
+  .order-list :is(table,tbody) { display:block }
+  .order-list thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .order-list tr { display:grid; grid-template-columns:1fr 1fr; align-items:center; border-bottom:1px solid var(--jp-border); padding:12px 6px; gap:10px }
+  .order-list tbody :is(th,td) { border:none; padding:0 }
+  .order-list td:nth-child(2),.order-list td:nth-child(4) { text-align:right }
+  .order-list td:last-child { grid-column:1/-1 }
+  .order-detail { padding:12px }
+}
+@media print {
+  body:has(.order-detail) :is(.jp-shop header,.jp-shop footer,.jp-orders aside,.jp-orders > p,.order-top,.order-filters,.order-list table,.order-detail button) { display:none }
+  .order-layout { display:block }
+  .jp-orders h1::before { content:'JojoPay · ' }
+}

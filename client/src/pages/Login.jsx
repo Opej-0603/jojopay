@@ -46,7 +46,8 @@ export default function Login() {
           }
         }
         login(data);
-        navigate(fromCart ? '/checkout' : '/', { replace: fromCart });
+        const fromOrders = location.state?.fromOrders === true;
+        navigate(fromCart ? '/checkout' : fromOrders ? '/orders' : '/', { replace: fromCart || fromOrders });
       }
     } catch {
       setError('Could not reach the server.');

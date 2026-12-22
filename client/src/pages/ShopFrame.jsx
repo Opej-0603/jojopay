@@ -28,7 +28,7 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
           value={text} onChange={e => setText(e.target.value)} />
         <button aria-label="Search">→</button>
       </form>
-      <Link to={user ? '/orders' : '/login'}>Orders</Link>
+      <Link to="/orders">Orders</Link>
       <button onClick={() => navigate('/?browse=1&view=saved')}>Wishlist</button>
       <Link to="/cart" aria-live="polite">Cart ({count})</Link>
       <details><summary>Account</summary><div>
