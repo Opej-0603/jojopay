@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
 import './Home.css';
+import Browse from './Browse.jsx';
 
 const samples = new Map([
   ['Sample Smartphone', 'phone'],
@@ -37,6 +38,7 @@ function Card({ product: p, saved, toggle }) {
             strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
             <path d={outlines.get(p.name) || parcel} />
           </svg></span>}
+      {discounted(p) && <span className="jp-deal">Deal</span>}
       <small>{p.category}</small>
       <h3>{p.name}</h3>
     </Link>
@@ -52,10 +54,20 @@ function Card({ product: p, saved, toggle }) {
 
 export default function Home() {
   const { user } = useAuth();
-  return <Shop key={user?.id ?? 'guest'} user={user} />;
+  const { search } = useLocation();
+  return <Shop key={(user?.id ?? 'guest') + search} user={user} search={search} />;
 }
 
-function Shop({ user }) {
+function Shop({ user, search }) {
+  const navigate = useNavigate();
+  const params = new URLSearchParams(search);
+  const browsing = params.has('browse');
+  const filters = Object.fromEntries(params);
+  const mode = browsing ? filters.view || 'all' : 'home';
+  const query = new URLSearchParams({
+    q: filters.q || '', category: filters.category || '',
+    sort: filters.sort || (browsing ? 'newest' : ''),
+  }).toString();
   const { logout } = useAuth();
   const { count } = useCart();
   const key = 'jp-wishlist-' + (user?.id ?? 'guest');
@@ -68,9 +80,8 @@ function Shop({ user }) {
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState('loading');
-  const [text, setText] = useState('');
-  const [filters, setFilters] = useState({});
-  const [mode, setMode] = useState('home');
+  const [text, setText] = useState(filters.q || '');
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -85,14 +96,14 @@ function Shop({ user }) {
     const controller = new AbortController();
     const { signal } = controller;
     setStatus('loading');
-    list('products?' + new URLSearchParams(filters), signal).then(rows => {
+    list('products?' + query, signal).then(rows => {
       if (!signal.aborted) {
         setItems(rows);
         setStatus('ready');
       }
     }).catch(() => { if (!signal.aborted) setStatus('error'); });
     return () => controller.abort();
-  }, [filters, retry]);
+  }, [query, retry]);
 
   function toggle(id) {
     const next = saved.includes(id) ? saved.filter(x => x !== id) : [...saved, id];
@@ -102,25 +113,47 @@ function Shop({ user }) {
   }
 
   function browse(next = {}, view = 'all') {
-    setText(next.q || '');
-    setFilters(next);
-    setMode(view);
-    requestAnimationFrame(() => document.getElementById('catalog')?.focus());
+    const values = new URLSearchParams({ browse: '1', ...next });
+    if (view !== 'all') values.set('view', view);
+    for (const k of [...values.keys()]) if (!values.get(k)) values.delete(k);
+    navigate('/?' + values);
   }
 
   const deals = items.filter(discounted);
   const sale = mode === 'deals' || (mode === 'home' && deals.length > 0);
-  const visible = mode === 'saved' ? items.filter(p => saved.includes(p.id))
+  let visible = mode === 'saved' ? items.filter(p => saved.includes(p.id))
     : sale ? deals : items;
+  if (browsing) {
+    visible = visible.filter(p =>
+      (!filters.brand || p.brand === filters.brand) &&
+      (!filters.min || Number(p.price) >= Number(filters.min)) &&
+      (!filters.max || Number(p.price) <= Number(filters.max)) &&
+      (!filters.stock || p.stock > 0) &&
+      (!filters.rating || Number(p.rating) >= 4));
+  }
   const retryButton = <button onClick={() => setRetry(n => n + 1)}>Try again</button>;
+
+  const renderGrid = limit => <>
+        <div role="status">
+          {status === 'loading' && 'Loading products…'}
+          {status === 'error' && <>Could not load products. {retryButton}</>}
+          {status === 'ready' && !visible.length && (mode === 'saved' && !saved.length ? 'Your wishlist is empty.' : 'No products found.')}
+        </div>
+        <div className="jp-grid">
+          {status === 'ready' && visible.slice(0, limit).map(p =>
+            <Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={() => toggle(p.id)} />)}
+        </div>
+  </>;
 
   return <div className="jp-shop">
     <header><nav>
-      <Link to="/" onClick={() => { setMode('home'); setFilters({}); setText(''); }}>
+      <Link to="/">
         <img src="/shop/logo.png" alt="JojoPay" />
       </Link>
-      <a href="#categories">Categories ▾</a>
-      <form role="search" onSubmit={e => { e.preventDefault(); browse({ q: text.trim() }); }}>
+      <a href={browsing ? '#filters' : '#categories'} onClick={() => {
+        if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
+      }}>Categories ▾</a>
+      <form role="search" onSubmit={e => { e.preventDefault(); browse({ ...filters, view: '', q: text.trim() }); }}>
         <input type="search" aria-label="Search products" placeholder="Search products, brands and more…"
           value={text} onChange={e => setText(e.target.value)} />
         <button aria-label="Search">→</button>
@@ -136,7 +169,8 @@ function Shop({ user }) {
         </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
       </div></details>
     </nav></header>
-    <main>
+    {browsing ? <Browse {...{ filters, categories, status, retryButton, mode, renderGrid }}
+      products={visible} items={items} update={next => browse(next, mode)} reset={() => browse()} /> : <main>
       <section className="jp-hero">
         <div>
           <h1>Find more.<br />Shop smarter.</h1>
@@ -163,22 +197,16 @@ function Shop({ user }) {
           {mode === 'home' && sale && <button onClick={() => browse({}, 'deals')}>View all deals →</button>}
           {(mode !== 'all' || filters.category || filters.q) && <button onClick={() => browse()}>All products</button>}
           <select aria-label="Sort products" value={filters.sort || ''}
-            onChange={e => setFilters({ ...filters, sort: e.target.value })}>
+            onChange={e => navigate('/?sort=' + e.target.value)}>
             <option value="">Default</option><option value="price_asc">Price ↑</option>
             <option value="price_desc">Price ↓</option><option value="newest">Newest</option>
           </select>
         </div>
-        <div role="status">
-          {status === 'loading' && 'Loading products…'}
-          {status === 'error' && <>Could not load products. {retryButton}</>}
-          {status === 'ready' && !visible.length && (mode === 'saved' ? 'Your wishlist is empty.' : 'No products found.')}
-        </div>
-        <div className="jp-grid">
-          {status === 'ready' && visible.slice(0, mode === 'home' ? 6 : undefined).map(p =>
-            <Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={() => toggle(p.id)} />)}
-        </div>
+        {renderGrid(6)}
       </section>
-    </main>
-    <footer>JojoPay · <a href="#categories">Categories</a> · <Link to="/cart">Cart</Link></footer>
+    </main>}
+    <footer>JojoPay · <a href={browsing ? '#filters' : '#categories'} onClick={() => {
+        if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
+      }}>Categories</a> · <Link to="/cart">Cart</Link></footer>
   </div>;
 }

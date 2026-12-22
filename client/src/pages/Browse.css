@@ -1,0 +1,40 @@
+.jp-browse { padding:34px 0 56px }
+.jp-browse h1 { font-weight:750; font-size:clamp(30px,3vw,42px); letter-spacing:-.04em }
+.jp-browse > p { color:#526457; font-size:16px; font-weight:400; margin-bottom:28px }
+.browse-layout { display:grid; grid-template-columns:260px minmax(0,1fr); gap:28px; align-items:start }
+.jp-browse aside { background:white; border:1px solid var(--jp-border); border-radius:16px; padding:22px }
+.filter-heading,.prices { display:flex; gap:10px; justify-content:space-between; align-items:center }
+.jp-browse .filter-heading button { color:#387240; text-decoration:underline }
+.jp-browse fieldset,.jp-browse .brand { display:block; margin:17px 0; padding-top:14px; border-top:1px solid #e2eadb }
+.jp-browse legend,.jp-browse .brand { font-size:16px; font-weight:700 }
+.jp-browse fieldset label { display:flex; align-items:center; gap:9px; min-height:30px; font-weight:400 }
+.jp-browse input { accent-color:var(--jp-green) }
+.jp-browse input:is([type=radio],[type=checkbox]) { width:16px; height:16px }
+.jp-browse aside select,.prices input { width:100%; min-width:0; padding:9px; border:1px solid var(--jp-border); border-radius:8px; color:inherit; background:white; font-size:14px; font-weight:400 }
+.jp-browse aside select { margin-top:8px }
+.jp-browse aside .btn { width:100% }
+.jp-browse [role=alert] { color:#a52c19; margin:6px 0 }
+.jp-browse .jp-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.jp-deal { position:absolute; top:18px; left:16px; background:#fae5ac; color:#543a08; font-size:12px; padding:3px 10px; border-radius:12px }
+.jp-browse .more { display:block; margin:28px auto; padding:10px 40px }
+.jp-browse .jp-tools button { overflow-wrap:anywhere }
+.jp-browse [role=status]:not(:empty) { padding:26px 0 }
+@media(max-width:1150px) { .jp-browse .jp-grid { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:920px) {
+  .browse-layout { grid-template-columns:220px minmax(0,1fr); gap:16px }
+  .jp-browse .jp-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:700px) {
+  .browse-layout { display:block }
+  .jp-browse aside { margin-bottom:20px; padding:16px }
+  .jp-browse fieldset:first-child { display:grid; grid-template-columns:1fr 1fr; gap:4px }
+  .jp-browse legend { float:none }
+  .jp-browse fieldset label { font-size:13px }
+  .jp-browse .jp-tools h2 { font-size:19px }
+  .jp-browse .jp-tools select { max-width:155px }
+}
+.filter-toggle { display:none }
+@media(max-width:700px) {
+  .filter-toggle { display:inline-block }
+  #filter-form:not(.expanded) { display:none }
+}
