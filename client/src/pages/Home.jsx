@@ -7,10 +7,8 @@ import './Home.css';
 import ProductDetail from './ProductDetail.jsx';
 import Browse from './Browse.jsx';
 
-import ProductImage from './ProductImage.jsx';
-
-const discounted = p => Number(p.old_price) > Number(p.price);
-const money = value => '₦' + Number(value).toLocaleString('en-NG');
+import Card, { discounted } from './ProductCard.jsx';
+import Wishlist from './Wishlist.jsx';
 
 async function list(path, signal) {
   const response = await fetch(API + '/api/' + path, { signal });
@@ -18,25 +16,6 @@ async function list(path, signal) {
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('Invalid list');
   return rows;
-}
-
-function Card({ product: p, saved, toggle }) {
-  const { addItem } = useCart();
-  return <article>
-    <Link to={`/products/${p.id}`}>
-      <ProductImage product={p} />
-      {discounted(p) && <span className="jp-deal">Deal</span>}
-      <small>{p.category}</small>
-      <h3>{p.name}</h3>
-    </Link>
-    <button className="jp-heart" aria-label={'Save ' + p.name} aria-pressed={saved}
-      onClick={toggle}>{saved ? '♥' : '♡'}</button>
-    <strong>{money(p.price)}</strong>
-    {discounted(p) && <del>{money(p.old_price)}</del>}
-    <button className="btn jp-btn" disabled={p.stock <= 0} onClick={() => addItem(p)}>
-      {p.stock <= 0 ? 'Sold out' : 'Add to cart'}
-    </button>
-  </article>;
 }
 
 export default function Home() {
@@ -50,7 +29,8 @@ function Shop({ user, search, id }) {
   const navigate = useNavigate();
   const params = new URLSearchParams(search);
   const browsing = !id && params.has('browse');
-  const filters = Object.fromEntries(params);
+  const wishlist = browsing && params.get('view') === 'saved';
+  const filters = wishlist ? {} : Object.fromEntries(params);
   const mode = browsing ? filters.view || 'all' : 'home';
   const query = new URLSearchParams({
     q: filters.q || '', category: filters.category || '',
@@ -65,6 +45,18 @@ function Shop({ user, search, id }) {
       return Array.isArray(ids) ? ids : [];
     } catch { return []; }
   });
+  useEffect(() => {
+    function sync(event) {
+      if (event.key !== key && event.key !== null) return;
+      try {
+        const ids = JSON.parse(event.newValue);
+        setSaved(Array.isArray(ids) ? ids : []);
+      } catch { /* Ignore invalid storage data. */ }
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [key]);
+
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState('loading');
@@ -109,8 +101,7 @@ function Shop({ user, search, id }) {
 
   const deals = items.filter(discounted);
   const sale = mode === 'deals' || (mode === 'home' && deals.length > 0);
-  let visible = mode === 'saved' ? items.filter(p => saved.includes(p.id))
-    : sale ? deals : items;
+  let visible = sale ? deals : items;
   if (browsing) {
     visible = visible.filter(p =>
       (!filters.brand || p.brand === filters.brand) &&
@@ -125,7 +116,7 @@ function Shop({ user, search, id }) {
         <div role="status">
           {status === 'loading' && 'Loading products…'}
           {status === 'error' && <>Could not load products. {retryButton}</>}
-          {status === 'ready' && !visible.length && (mode === 'saved' && !saved.length ? 'Your wishlist is empty.' : 'No products found.')}
+          {status === 'ready' && !visible.length && 'No products found.'}
         </div>
         <div className="jp-grid">
           {status === 'ready' && visible.slice(0, limit).map(p =>
@@ -138,7 +129,7 @@ function Shop({ user, search, id }) {
       <Link to="/">
         <img src="/shop/logo.png" alt="JojoPay" />
       </Link>
-      <a href={id ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
+      <a href={id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
       }}>Categories ▾</a>
       <form role="search" onSubmit={e => { e.preventDefault(); browse({ ...filters, view: '', q: text.trim() }); }}>
@@ -160,6 +151,8 @@ function Shop({ user, search, id }) {
     {id ? <ProductDetail id={id} products={items} categories={categories}
       saved={saved} toggle={toggle} renderCard={p =>
         <Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={() => toggle(p.id)} />} />
+      : wishlist ? <Wishlist products={items} saved={saved} toggle={toggle}
+          status={status} retryButton={retryButton} />
       : browsing ? <Browse {...{ filters, categories, status, retryButton, mode, renderGrid }}
       products={visible} items={items} update={next => browse(next, mode)} reset={() => browse()} /> : <main>
       <section className="jp-hero">
@@ -181,7 +174,7 @@ function Shop({ user, search, id }) {
       </section>
       <section id="catalog" tabIndex={-1}>
         <div className="jp-tools">
-          <h2>{mode === 'saved' ? 'Wishlist' : sale ? 'Flash sale' :
+          <h2>{sale ? 'Flash sale' :
             categories?.find(c => c.slug === filters.category)?.name || 'Products'}</h2>
           {sale && status === 'ready' && deals.length > 0 &&
             <span>Up to {Math.max(...deals.map(p => Math.round(100 * (1 - p.price / p.old_price))))}% off</span>}
@@ -196,7 +189,7 @@ function Shop({ user, search, id }) {
         {renderGrid(6)}
       </section>
     </main>}
-    <footer>JojoPay · <a href={id ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
+    <footer>JojoPay · <a href={id || wishlist ? '/?browse=1#filters' : browsing ? '#filters' : '#categories'} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
       }}>Categories</a> · <Link to="/cart">Cart</Link></footer>
   </div>;

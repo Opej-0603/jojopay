@@ -1,0 +1,33 @@
+.jp-shop .jp-wishlist {
+  padding:34px 1% 48px;
+  min-height:calc(100vh - 150px);
+  overflow-wrap:anywhere;
+}
+.jp-wishlist h1 { font-size:clamp(30px,3vw,42px); font-weight:750; letter-spacing:-.035em }
+.wish-heading,.wish-heading > div { display:flex; align-items:center; flex-wrap:wrap; gap:14px }
+.wish-heading { justify-content:space-between; margin-bottom:24px }
+.wish-heading p,.wish-empty p { color:#526457; font-size:16px; font-weight:400; margin:0 }
+.wish-heading select,.wish-continue {
+  background:white; border:1px solid var(--jp-border); border-radius:9px; color:inherit; padding:9px 14px;
+}
+.jp-wishlist .jp-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px }
+.jp-wishlist article { border-radius:18px }
+.jp-wishlist .jp-grid img,.jp-wishlist .jp-tile { aspect-ratio:1.64 }
+.jp-wishlist .jp-grid .jp-heart { background:var(--jp-forest); color:white }
+.jp-wishlist .jp-deal { background:#fbe8db }
+.wish-continue { display:inline-block; margin-top:34px; padding:12px 32px }
+.jp-wishlist .wish-continue:hover { background:#e5efe0; text-decoration:none }
+.wish-empty { text-align:center; background:white; padding:48px 14px; border:1px solid var(--jp-border); border-radius:18px }
+.wish-empty span { color:var(--jp-green); font-size:56px }
+.wish-empty h2 { margin-bottom:12px }
+.wish-notice,.jp-wishlist [role=alert] { padding:14px 18px; margin:16px 0; border-radius:10px; background:#faeed5 }
+.jp-shop .jp-wishlist button:not(.btn,.jp-heart) { text-decoration:underline; margin-left:12px }
+@media(max-width:1100px) { .jp-wishlist .jp-grid { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+@media(max-width:900px) { .jp-wishlist .jp-grid { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:680px) {
+  .jp-wishlist .jp-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .jp-wishlist .jp-grid img,.jp-wishlist .jp-tile { aspect-ratio:1.1 }
+  .jp-wishlist .jp-grid .jp-heart { top:10px; right:10px }
+  .jp-wishlist .jp-deal { left:10px; top:14px; padding:3px 7px }
+  .wish-continue { width:100%; text-align:center }
+}
