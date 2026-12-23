@@ -1,0 +1,15 @@
+.jp-help details { border-bottom:1px solid var(--jp-border); padding:17px 0 }
+.jp-help summary { display:flex; justify-content:space-between; gap:10px; font-size:16px }
+.jp-help summary::after { content:'+'; font-size:20px }
+.jp-help details[open] summary::after { content:'−' }
+.jp-help details p { margin:12px 0 }
+.jp-help .jp-btn,.jp-help .jp-tickets summary { color:white }
+.jp-help .jp-tickets summary { display:inline-flex; align-items:center; padding:10px 18px; border-radius:9px; background:var(--jp-green) }
+.jp-help .jp-tickets details { border:none }
+.jp-notices article { display:flex; gap:14px; padding:18px; border-bottom:1px solid var(--jp-border) }
+.jp-notices .unread { background:#f2f8ed; border-radius:12px }
+.jp-notices article > span { border-radius:50%; background:#dcebd5; display:grid; place-items:center; width:36px; height:36px; flex:none }
+.jp-notices article > div { min-width:0 }
+.jp-notices p,.jp-notices .account-actions { margin:6px 0 }
+.jp-notices .order-top { flex-wrap:wrap }
+.jp-help a:not(.btn),.jp-notices a { text-decoration:underline; color:#32673c }

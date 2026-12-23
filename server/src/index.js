@@ -8,6 +8,7 @@ import { requireAuth, requireRole } from './middleware/auth.js';
 import cors from 'cors';
 import { startCleanup } from './jobs/cancelUnpaid.js';
 
+import { installManagement, validateProduct } from './management.js';
 import { installPayments } from './payments.js';
 import { installAccount } from './account.js';
 import { installRecovery } from './recovery.js';
@@ -18,6 +19,7 @@ app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
 installRecovery(app, { query, getClient });
+const managementReady = installManagement(app, { query, requireAuth, requireRole });
 
 app.get('/', (req, res) => {
   res.send('JojoPay API is running');
@@ -189,7 +191,7 @@ res.json({ user: safeUser, token });
     }
   });
 
-  app.post('/api/admin/products', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+  app.post('/api/admin/products', requireAuth, requireRole('admin', 'seller'), managementReady, validateProduct, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     if (!name || !categoryId || price === undefined || stock === undefined) {
@@ -201,11 +203,12 @@ res.json({ user: safeUser, token });
   
     try {
       const { rows } = await query(
-        `INSERT INTO products (seller_id, category_id, name, brand, description, price, old_price, stock)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO products (seller_id, category_id, name, brand, description, price, old_price, stock, image_url, gallery, variation)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING *`,
         [req.user.id, categoryId, name, brand || null, description || null,
-         price, oldPrice || null, stock]
+         price, oldPrice ?? null, stock, req.body.gallery?.[0] || null,
+         JSON.stringify(req.body.gallery || []), req.body.variation || null]
       );
       res.status(201).json(rows[0]);
     } catch (err) {
@@ -216,11 +219,11 @@ res.json({ user: safeUser, token });
     }
   });
 
-  app.get('/api/admin/products', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+  app.get('/api/admin/products', requireAuth, requireRole('admin', 'seller'), managementReady, async (req, res) => {
     try {
       const { rows } = await query(
         `SELECT p.id, p.name, p.brand, p.description, p.category_id AS "categoryId",
-                p.price, p.old_price AS "oldPrice", p.stock, c.name AS category
+                p.image_url, p.gallery, p.variation, p.price, p.old_price AS "oldPrice", p.stock, c.name AS category
            FROM products p
            JOIN categories c ON c.id = p.category_id
           WHERE $1::text = 'admin' OR p.seller_id = $2
@@ -233,18 +236,21 @@ res.json({ user: safeUser, token });
     }
   });
   
-  app.put('/api/admin/products/:id', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+  app.put('/api/admin/products/:id', requireAuth, requireRole('admin', 'seller'), managementReady, validateProduct, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     try {
       const { rows } = await query(
         `UPDATE products
             SET name = $1, brand = $2, description = $3, category_id = $4,
-                price = $5, old_price = $6, stock = $7
+                price = $5, old_price = $6, stock = $7,
+                image_url = CASE WHEN $11::jsonb IS NULL THEN image_url ELSE $11::jsonb->>0 END,
+                gallery = COALESCE($11::jsonb,gallery), variation = $12
           WHERE id = $8 AND ($9 = 'admin' OR seller_id = $10)
       RETURNING *`,
         [name, brand || null, description || null, categoryId, price,
-         oldPrice || null, stock, req.params.id, req.user.role, req.user.id]
+         oldPrice ?? null, stock, req.params.id, req.user.role, req.user.id,
+         req.body.gallery ? JSON.stringify(req.body.gallery) : null, req.body.variation || null]
       );
       if (rows.length === 0) {
         return res.status(404).json({ message: 'Product not found, or it is not yours.' });
@@ -326,7 +332,7 @@ app.get('/api/products', async (req, res) => {
 
   try {
     const { rows } = await query(
-      `SELECT p.id, p.name, p.brand, p.price, p.old_price, p.stock,
+      `SELECT p.id, p.name, p.brand, p.image_url, p.price, p.old_price, p.stock,
               c.name AS category
          FROM products p
          JOIN categories c ON c.id = p.category_id
@@ -348,7 +354,8 @@ app.get('/api/products', async (req, res) => {
   
     try {
       const { rows } = await query(
-        `SELECT p.id, p.name, p.brand, p.description, p.price, p.old_price,
+        `SELECT p.id, p.name, p.brand, p.description, p.image_url,
+                to_jsonb(p)->'gallery' AS gallery, to_jsonb(p)->>'variation' AS variation, p.price, p.old_price,
                 p.stock, c.name AS category
            FROM products p
            JOIN categories c ON c.id = p.category_id

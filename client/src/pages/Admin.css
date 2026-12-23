@@ -1,0 +1,67 @@
+.jp-manage { min-height:100vh; display:grid; grid-template-columns:clamp(195px,18vw,252px) minmax(0,1fr); font:500 15px/1.5 Inter,Arial,sans-serif; color:var(--jp-forest) }
+.jp-manage > aside { background:var(--jp-forest); color:white; padding:24px 14px }
+.jp-manage aside img { width:88%; max-width:195px; background:#f8f5ef; padding:6px; border-radius:10px; margin:0 6% }
+.jp-manage aside small { display:block; letter-spacing:.12em; margin:32px 14px 12px; color:#cfddbe }
+.jp-manage nav { display:grid; gap:6px }
+.jp-manage nav a { display:block; padding:13px 16px; color:white; text-decoration:none; border-radius:9px; font-weight:600 }
+.jp-manage nav a:hover { background:#31543e }
+.jp-manage nav a[aria-current] { background:#e3a92b; color:var(--jp-forest) }
+.jp-manage main { padding:30px; min-width:0; overflow-wrap:anywhere }
+.jp-manage h1 { font-size:clamp(28px,3vw,38px); letter-spacing:-.035em; font-weight:750 }
+.jp-manage h2 { font-size:21px; font-weight:700; margin:0 0 18px }
+.jp-manage p { color:#526457 }
+.jp-manage main a,.jp-manage button:not(.btn) { color:#286134; font-weight:600 }
+.jp-manage button:not(.btn) { background:transparent; border:none; padding:6px 0; text-decoration:underline }
+.jp-manage main .jp-btn { color:white; padding:10px 18px; border-radius:9px }
+.jp-manage section,.manage-stats > div { min-width:0; background:white; border-radius:18px; border:1px solid var(--jp-border); padding:22px }
+.jp-manage label { display:block; min-width:0; font-weight:600; margin-bottom:14px }
+.jp-manage :is(input,select,textarea) { width:100%; min-width:0; margin-top:6px; color:inherit; padding:11px; border-radius:9px; border:1px solid var(--jp-border); background:white; font-weight:400; font-size:16px }
+.manage-period { text-align:right; margin:-74px 0 28px auto; width:185px }
+.manage-stats,.manage-pair { display:grid; gap:18px }
+.manage-stats { grid-template-columns:repeat(4,minmax(0,1fr)); margin:24px 0 }
+.manage-stats > div { background:#e5efe0; font-weight:600 }
+.manage-stats > div:nth-child(2) { background:#faeed5 }
+.manage-stats > div:nth-child(n+3) { background:#fbe8db }
+.manage-stats strong { display:block; font-size:clamp(19px,2vw,30px); letter-spacing:-.04em; margin-top:10px }
+.manage-pair { grid-template-columns:minmax(0,2fr) minmax(264px,1fr); align-items:start }
+.manage-bars { display:flex; height:150px; align-items:flex-end; gap:4px; background:repeating-linear-gradient(0deg,#e7eee4 0 1px,transparent 1px 25%) }
+.manage-bars span { background:var(--jp-green); flex:1; border-radius:4px 4px 0 0 }
+.manage-bars span:is(:hover,:focus) { background:#e3a92b }
+.manage-row,.manage-tools { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:14px 0 }
+.manage-row h2 { margin:0 }
+.manage-tools > :is(input,label) { flex:1 }
+.manage-tools select { max-width:220px }
+.manage-table { overflow:auto; margin-top:18px }
+.manage-table table { width:100%; font-size:14px; text-align:left }
+.manage-table :is(td,th) { padding:14px 10px; border-bottom:1px solid #e7eee4; white-space:nowrap }
+.manage-table th { background:#faeed5 }
+.manage-tag { background:#e5efe0; padding:5px 11px; border-radius:18px; text-transform:capitalize; font-weight:600 }
+.manage-tag[data-tone=warm] { background:#fbe8db; color:#803618 }
+.manage-product { display:flex; gap:10px; align-items:center }
+.manage-product :is(img,.jp-tile) { width:48px; height:44px; object-fit:cover; border-radius:8px }
+.manage-upload { display:block; padding:16px; background:#f6f9f1; border:1px dashed #689269; border-radius:12px }
+.manage-photo { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:16px 0 }
+.manage-photo img { width:86px; height:78px; object-fit:cover; border-radius:9px }
+.jp-manage [role=alert] { color:#973b21; margin-top:12px }
+@media(max-width:1120px) {
+  .manage-pair { grid-template-columns:1fr }
+  .manage-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:850px) {
+  .jp-manage { display:block }
+  .jp-manage > aside { padding:14px }
+  .jp-manage aside img { width:145px; margin:0 }
+  .jp-manage aside small { display:none }
+  .jp-manage nav { display:flex; overflow:auto; margin-top:12px }
+  .jp-manage nav a { padding:9px 12px; white-space:nowrap }
+  .jp-manage main { padding:20px 12px }
+  .manage-period { margin:12px 0 }
+}
+@media(max-width:560px) {
+  .jp-manage section,.manage-stats > div { padding:14px }
+  .manage-tools,.manage-row { flex-wrap:wrap }
+  .manage-tools > input { flex-basis:100% }
+  .manage-stats { gap:10px }
+  .manage-stats strong { font-size:18px }
+  .manage-table :is(td,th) { padding:12px 7px }
+}

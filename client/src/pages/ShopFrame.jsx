@@ -34,6 +34,7 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
       <details><summary>Account</summary><div>
         {user ? <>
           <Link to="/profile">Profile</Link>
+          <Link to="/notifications">Notifications</Link><Link to="/support">Help centre</Link>
           {['admin','seller'].includes(user.role) && <Link to="/admin">Manage</Link>}
           <button onClick={logout}>Logout</button>
         </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
@@ -42,6 +43,6 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
     {children}
     <footer>JojoPay · <a href={categoryLink} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
-      }}>Categories</a> · <Link to="/cart">Cart</Link></footer>
+      }}>Categories</a> · <Link to="/cart">Cart</Link> · <Link to="/support">Help centre</Link></footer>
   </div>;
 }

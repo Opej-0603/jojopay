@@ -23,6 +23,7 @@ function Reviews({ reviews }) {
 export default function ProductDetail({ id, products, categories, saved, toggle, renderCard }) {
   const { items, addItem } = useCart();
   const [product, setProduct] = useState(null);
+  const [photo, setPhoto] = useState(0);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -75,13 +76,20 @@ export default function ProductDetail({ id, products, categories, saved, toggle,
         {p.category}</Link> / {p.name}
     </div>
     <div className="pd-main">
-      <div className="pd-art"><ProductImage product={p} /></div>
+      <div>
+        <div className="pd-art"><ProductImage product={{ ...p, image_url: p.gallery?.[photo] || p.image_url }} /></div>
+        {p.gallery?.length > 1 && <div className="pd-gallery">
+          {p.gallery.map((src,i) => <button key={src} aria-label={'Show photo ' + (i+1)} aria-pressed={photo===i}
+            onClick={() => setPhoto(i)}><img src={src} alt="" /></button>)}
+        </div>}
+      </div>
       <div className="pd-info">
         <span className="pd-stock">{p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</span>
         <h1>{p.name}</h1>
         {p.brand && <p>{p.brand}</p>}
         <strong className="pd-price">{naira(p.price)}</strong>
         {savings > 0 && <div className="pd-saving"><del>{naira(p.old_price)}</del> Save {naira(savings)}</div>}
+        {p.variation && <p>{p.variation}</p>}
         <p>{p.description}</p>
         <div className="pd-qty">
           Quantity

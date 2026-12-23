@@ -1,3 +1,4 @@
+import HelpPages from './pages/HelpPages.jsx';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import Home from './pages/Home.jsx';
 import Register from './pages/Register.jsx';
@@ -18,7 +19,7 @@ function App() {
   return (
     <>
       {!['/', '/cart', '/login', '/register', '/orders', '/checkout', '/payment/callback',
-        '/profile', '/security', '/addresses', '/order-requests'].includes(pathname) && !pathname.startsWith("/products/") && <header className="jp-header py-3">
+        '/notifications', '/support', '/admin', '/profile', '/security', '/addresses', '/order-requests'].includes(pathname) && !pathname.startsWith("/products/") && <header className="jp-header py-3">
         <div className="container d-flex justify-content-between align-items-center">
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           
@@ -56,6 +57,8 @@ function App() {
         <Route path="/payment/callback" element={<PaymentCallback />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/products/:id" element={<Home />} />
+        <Route path="/notifications" element={<HelpPages />} />
+        <Route path="/support" element={<HelpPages support />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/addresses" element={<AccountPages page="addresses" />} />
         <Route path="/security" element={<AccountPages page="security" />} />
