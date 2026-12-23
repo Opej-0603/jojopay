@@ -201,17 +201,29 @@ app.get('/api/health', async (req, res) => {
     }
   });
 
-  // The URL determines the maximum product scope. A seller can never use owner scope.
-  function catalog(req,res,next) {
-    const personal=req.path.toLowerCase().startsWith('/api/seller/');
-    if (req.user.role!=='admin' && (!personal || req.user.role!=='seller')) {
-      return res.status(403).json({message:'You cannot access this catalogue.'});
-    }
-    req.catalogRole=personal?'seller':'admin';
-    next();
+  // Only an authenticated owner on the owner route may manage all listings.
+  function catalogue(method, path, ...handlers) {
+    const personal = (req, res, next) => {
+      req.catalogRole = 'seller';
+      next();
+    };
+    app[method]('/api/seller/' + path, requireAuth, requireRole('seller', 'admin'), personal, ...handlers);
+    app[method]('/api/admin/' + path, requireAuth, (req, res, next) => {
+      // Older React builds used the owner URL for a seller's product requests.
+      // 307 preserves the method and body. The seller route authenticates again.
+      if (req.user.role === 'seller') {
+        const target = path.replace(':id', encodeURIComponent(req.params.id || ''));
+        return res.redirect(307, '/api/seller/' + target);
+      }
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ message: 'Selling access is required. Check your account status.' });
+      }
+      req.catalogRole = 'admin';
+      next();
+    }, ...handlers);
   }
 
-  app.post(['/api/admin/products','/api/seller/products'], requireAuth, catalog, managementReady, validateProduct, async (req, res) => {
+  catalogue('post', 'products', managementReady, validateProduct, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     if (!name || !categoryId || price === undefined || stock === undefined) {
@@ -239,7 +251,7 @@ app.get('/api/health', async (req, res) => {
     }
   });
 
-  app.get(['/api/admin/products','/api/seller/products'], requireAuth, catalog, managementReady, async (req, res) => {
+  catalogue('get', 'products', managementReady, async (req, res) => {
     try {
       const { rows } = await query(
         `SELECT p.id, p.name, p.brand, p.description, p.category_id AS "categoryId",
@@ -256,7 +268,7 @@ app.get('/api/health', async (req, res) => {
     }
   });
   
-  app.put(['/api/admin/products/:id','/api/seller/products/:id'], requireAuth, catalog, managementReady, validateProduct, async (req, res) => {
+  catalogue('put', 'products/:id', managementReady, validateProduct, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     try {
@@ -281,7 +293,7 @@ app.get('/api/health', async (req, res) => {
     }
   });
   
-  app.delete(['/api/admin/products/:id','/api/seller/products/:id'], requireAuth, catalog, async (req, res) => {
+  catalogue('delete', 'products/:id', async (req, res) => {
     try {
       const { rowCount } = await query(
         `DELETE FROM products WHERE id = $1 AND ($2 = 'admin' OR seller_id = $3)`,
@@ -299,7 +311,7 @@ app.get('/api/health', async (req, res) => {
     }
   });
 
-  app.post(['/api/admin/upload-signature','/api/seller/upload-signature'], requireAuth, catalog, (req, res) => {
+  catalogue('post', 'upload-signature', (req, res) => {
     const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
   
     if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
