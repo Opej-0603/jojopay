@@ -1,6 +1,8 @@
+import { marketRoutes } from './market.js';
 import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../db/migrations/025_management.sql', import.meta.url),'utf8');
+const market = readFileSync(new URL('../db/migrations/031_market.sql', import.meta.url),'utf8');
 const notices = 'jojopay_private.notifications';
 const support = 'jojopay_private.support';
 const trim = value => typeof value === 'string' ? value.trim() : '';
@@ -31,16 +33,18 @@ export function installManagement(app, { query, requireAuth, requireRole }) {
   function prepare() {
     pending ??= query("SELECT to_regprocedure('jojopay_private.security_notice()') AS installed")
       .then(({ rows }) => rows[0].installed || query(migration))
+      .then(() => query("SELECT to_regclass('jojopay_private.payouts') AS installed"))
+      .then(({rows})=>rows[0].installed || query(market))
       .catch(error => { pending = null; throw error; });
     return pending;
   }
-  prepare().catch(err => console.error('Run 025_management.sql', err.code));
+  prepare().catch(err => console.error('Run 025_management.sql then 031_market.sql', err.code));
   const ready = async (req, res, next) => {
     try { await prepare(); next(); }
-    catch { res.status(503).json({ message: 'Management setup incomplete. Run 025_management.sql.' }); }
+    catch { res.status(503).json({ message: 'Management setup incomplete. Run 025_management.sql then 031_market.sql.' }); }
   };
   function endpoint(method, path, handler) {
-    const roles = path.startsWith('admin/') ? [requireRole('admin')] : [];
+    const roles = path.startsWith('admin/') ? [requireRole('admin')] : path.startsWith('seller/') ? [requireRole('seller')] : [];
     app[method]('/api/' + path, requireAuth, ...roles, ready, async (req, res) => {
       res.set('Cache-Control','no-store');
       try { await handler(req, res); }
@@ -99,10 +103,20 @@ export function installManagement(app, { query, requireAuth, requireRole }) {
     const target = req.body?.status;
     const prior = new Map([['processing','paid'],['shipped','processing'],['delivered','shipped']]).get(target);
     if (!prior) return res.status(400).json({ message:'Invalid delivery step.' });
-    const { rows } = await query('UPDATE orders SET status=$1 WHERE id=$2 AND status=$3 RETURNING id,status',
-      [target,req.params.id,prior]);
+    const tracking=trim(req.body.tracking), note=trim(req.body.note);
+    if(tracking.length>100 || note.length>300) return res.status(400).json({message:'Shorten the reference or note.'});
+    const { rows } = await query(`WITH moved AS (
+      UPDATE orders SET status=$1, tracking_reference=coalesce(nullif($4,''),tracking_reference),
+        delivery_note=coalesce(nullif($5,''),delivery_note)
+      WHERE id=$2 AND status=$3 RETURNING id,status,user_id
+    ), notice AS (
+      INSERT INTO jojopay_private.notifications(user_id,order_id,title,message)
+      SELECT user_id,id,'Delivery update • JP-' || id,concat_ws(' · ',nullif($4,''),nullif($5,''))
+      FROM moved WHERE $4<>'' OR $5<>''
+    ) SELECT id,status FROM moved`,[target,req.params.id,prior,tracking,note]);
     if (!rows.length) return res.status(409).json({ message:'Order changed. Refresh and check its current status.' });
     res.json(rows[0]);
   });
+  marketRoutes(endpoint,query);
   return ready;
 }

@@ -1,3 +1,4 @@
+import { Market } from './Market.jsx';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -11,7 +12,18 @@ const money = value => '₦' + Number(value).toLocaleString('en-NG',{maximumFrac
 const date = value => new Date(value).toLocaleDateString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium'});
 const day = value => new Date(new Date(value).getTime()+3600000).toISOString().slice(0,10);
 const steps = new Map([['paid','processing'],['processing','shipped'],['shipped','delivered']]);
+const tools = {
+  fulfill:['Order details','Review items and update delivery.'],
+  customers:['Customers','Find customer accounts and order counts.'],
+  sellers:['Sellers','Review applications and approved stores.'],
+  promotions:['Promotions','Manage coupons, flash sales and categories.'],
+  analytics:['Analytics','Sales by order date, excluding unpaid, returned and cancelled orders.'],
+  seller:['Seller overview','Track your sales, listings and orders.'],
+  sales:['Your orders','Only items from your store are shown.'],
+  payouts:['Payouts','Review recorded settlements for your store.'],
+};
 const pages = {
+  ...tools,
   overview:['Overview','Monitor store performance and operations.'],
   orders:['Order management','Search, filter and manage customer orders.'],
   products:['Products & inventory','Manage listings, prices, stock and availability.'],
@@ -52,7 +64,7 @@ function OrderList({ rows, compact = false, reload }) {
     <div className="manage-table"><table>
       <thead><tr><th>Order</th><th>Customer</th>{!compact && <th>Date</th>}<th>Total</th><th>Status</th>{!compact && <th>Next step</th>}</tr></thead>
       <tbody>{visible.slice(0,compact?5:undefined).map(r=><tr key={r.id}>
-        <td>JP-{r.id}</td><td>{r.full_name}</td>{!compact && <td>{date(r.created_at)}</td>}
+        <td><Link to={url('fulfill')+'&id='+r.id}>JP-{r.id}</Link></td><td>{r.full_name}</td>{!compact && <td>{date(r.created_at)}</td>}
         <td>{money(r.total)}</td><td><span className="manage-tag" data-tone={['pending','cancelled','returned'].includes(r.status)?'warm':''}>{r.status}</span></td>
         {!compact && <td>{steps.has(r.status) ? <button disabled={busy} onClick={()=>advance(r)}>Mark {steps.get(r.status)}</button> : '—'}</td>}
       </tr>)}</tbody>
@@ -141,8 +153,9 @@ function Console({ admin }) {
   const [error,setError] = useState('');
   const [version,setVersion] = useState(0);
   const requested = params.get('tab');
-  const allowed = admin ? Object.keys(pages) : ['products','inventory','edit'];
-  const tab = allowed.includes(requested) ? requested : allowed[0];
+  const allowed = admin ? Object.keys(pages).filter(k=>!['seller','sales','payouts'].includes(k)) :
+    ['seller','products','inventory','edit','sales','payouts'];
+  const tab = allowed.includes(requested) ? requested : admin?'overview':allowed[0];
   const id = params.get('id');
   const reload = () => setVersion(v=>v+1);
   useEffect(()=>{
@@ -151,23 +164,27 @@ function Console({ admin }) {
     setError('');
     setData(null);
     window.scrollTo(0,0);
+    const paths={fulfill:'admin/orders/'+encodeURIComponent(id || ''),customers:'admin/people',
+      sellers:'admin/people',promotions:'admin/promotions',analytics:'admin/sales',
+      seller:'seller/sales',sales:'seller/sales',payouts:'seller/sales'};
     Promise.all([
-      ['overview','products','inventory','edit'].includes(tab)?get('admin/products'):[],
-      tab==='edit'?get('categories'):[],
+      ['seller','overview','products','inventory','edit'].includes(tab)?get('admin/products'):[],
+      ['edit','promotions'].includes(tab)?get('categories'):[],
       ['overview','orders'].includes(tab)?get('admin/orders'):[],
-    ]).then(([products,categories,orders])=>{
-      if (!controller.signal.aborted) setData({products,categories,orders,tab});
+      paths[tab]?get(paths[tab]):null,
+    ]).then(([products,categories,orders,extra])=>{
+      if (!controller.signal.aborted) setData({products,categories,orders,extra,tab,id});
     }).catch(err=>{if(!controller.signal.aborted)setError(err.message);});
     return ()=>controller.abort();
-  },[tab,version]);
+  },[tab,version,id]);
   const product = data?.products.find(p=>String(p.id)===id);
   return <div className="jp-manage">
     <aside>
       <Link to="/"><img src="/shop/logo.png" alt="JojoPay" /></Link>
       <small>MANAGEMENT</small>
       <nav>
-        {Object.entries({overview:'Overview',orders:'Orders',products:'Products',inventory:'Inventory',support:'Support'}).map(([key,name])=>
-          allowed.includes(key) && <Link key={key} aria-current={tab===key || (tab==='edit' && key==='products')?'page':undefined} to={url(key)}>{name}</Link>)}
+        {Object.entries({overview:'Overview',seller:'Overview',orders:'Orders',sales:'Orders',products:'Products',inventory:'Inventory',customers:'Customers',sellers:'Sellers',promotions:'Promotions',analytics:'Analytics',payouts:'Payouts',support:'Support'}).map(([key,name])=>
+          allowed.includes(key) && <Link key={key} aria-current={tab===key || (tab==='fulfill' && key==='orders') || (tab==='edit' && key==='products')?'page':undefined} to={url(key)}>{name}</Link>)}
         {admin && <Link to="/order-requests">Returns</Link>}
         <Link to="/profile">Settings</Link><Link to="/">Storefront</Link>
       </nav>
@@ -175,7 +192,8 @@ function Console({ admin }) {
     <main>
       <h1>{tab==='edit' && id?'Edit product':pages[tab][0]}</h1><p>{pages[tab][1]}</p>
       {error ? <p role="alert">{error} <button onClick={reload}>Try again</button></p> :
-       data?.tab!==tab ? <p role="status">Loading…</p> :
+       data?.tab!==tab || data.id!==id ? <p role="status">Loading…</p> :
+       tools[tab]? <Market key={tab} tab={tab} data={data} reload={reload}/> :
        tab==='overview'? <Overview {...data} /> :
        tab==='orders'? <OrderList rows={data.orders} reload={reload} /> :
        tab==='support'? <section><Tickets admin /></section> :

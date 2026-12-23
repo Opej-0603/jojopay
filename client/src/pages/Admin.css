@@ -65,3 +65,16 @@
   .manage-stats strong { font-size:18px }
   .manage-table :is(td,th) { padding:12px 7px }
 }
+.market-form { display:grid; gap:16px; margin-top:18px; grid-template-columns:minmax(0,1fr) }
+.market-form label { display:grid; gap:6px; min-width:0 }
+.market-form :is(input,textarea,select) { min-width:0; width:100% }
+.jp-manage details summary { color:var(--jp-green); font-weight:700 }
+.market-about { max-width:1060px; padding:24px 16px; margin:auto }
+.market-about > section { border-radius:22px; background:#e5efe0; padding:clamp(22px,6vw,66px) }
+.market-about h1 { font-size:clamp(34px,5vw,58px); font-weight:750; letter-spacing:-.04em }
+.market-about h2 { font-size:22px; font-weight:700 }
+.market-about p { max-width:56ch; font-weight:500; line-height:1.7 }
+.market-about > div { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); margin:16px 0 }
+.market-about article { background:white; padding:24px; border:1px solid var(--jp-border); border-radius:16px }
+.market-about article a { color:var(--jp-green); text-decoration:underline }
+.market-about form { max-width:420px }

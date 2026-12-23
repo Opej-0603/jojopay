@@ -12,7 +12,15 @@ export default function PasswordField({ name = 'password', label = 'Password', p
         value={value} onChange={onChange} required />
       <button type="button" aria-controls={name}
         aria-label={(shown ? 'Hide ' : 'Show ') + (name === 'confirm' ? 'password confirmation' : 'password')}
-        onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
+        onClick={() => setShown(current => !current)}>
+        <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          {shown ? <>
+            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+            <circle cx="12" cy="12" r="3.4" />
+          </> : <path d="M2 9Q12 21 22 9M5 12l-2 3m6-1-1 4m7-4 1 4m3-6 2 3" />}
+        </svg>
+      </button>
     </div>
   </>;
 }

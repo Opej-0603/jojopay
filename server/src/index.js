@@ -1,3 +1,4 @@
+import { offer } from './market.js';
 import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -95,7 +96,7 @@ res.json({ user: safeUser, token });
     }
   });
 
-  app.post('/api/orders', requireAuth, async (req, res) => {
+  app.post('/api/orders', requireAuth, managementReady, async (req, res) => {
     const { items, shippingAddress, contactPhone } = req.body;
   
     if (!Array.isArray(items) || items.length === 0 || !shippingAddress || !contactPhone) {
@@ -106,6 +107,10 @@ res.json({ user: safeUser, token });
     try {
       await client.query('BEGIN');
   
+      const deal=await offer(client.query.bind(client),req.body.coupon);
+      if ((deal?.percent || 0) !== (req.body.percent ?? 0)) {
+        throw Object.assign(new Error('Promotion changed. Refresh checkout to see the latest price.'),{status:409});
+      }
       let total = 0;
       const lines = [];
   
@@ -129,15 +134,17 @@ res.json({ user: safeUser, token });
           throw err;
         }
   
-        total += Number(rows[0].price) * quantity;
-        lines.push({ productId: rows[0].id, quantity, unitPrice: rows[0].price });
+        const base = Math.round(Number(rows[0].price)*100);
+        const unit = Math.round(base*(100-(deal?.percent || 0))/100);
+        total += unit * quantity;
+        lines.push({ productId: rows[0].id, quantity, unitPrice: unit/100 });
       }
   
       const orderResult = await client.query(
-        `INSERT INTO orders (user_id, total, shipping_address, contact_phone)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO orders (user_id, total, shipping_address, contact_phone, promotion_code)
+         VALUES ($1, $2, $3, $4, $5)
          RETURNING id, total, status, created_at`,
-        [req.user.id, total, shippingAddress, contactPhone]
+        [req.user.id, total/100, shippingAddress, contactPhone, deal?.code || null]
       );
       const order = orderResult.rows[0];
   

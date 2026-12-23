@@ -41,7 +41,7 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
       </div></details>
     </nav></header>
     {children}
-    <footer>JojoPay · <a href={categoryLink} onClick={() => {
+    <footer>JojoPay · <Link to="/about">About</Link> · <a href={categoryLink} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
       }}>Categories</a> · <Link to="/cart">Cart</Link> · <Link to="/support">Help centre</Link></footer>
   </div>;

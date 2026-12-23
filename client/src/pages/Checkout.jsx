@@ -13,7 +13,7 @@ const currency = new Intl.NumberFormat('en-NG', {
   style: 'currency', currency: 'NGN', minimumFractionDigits: 0, maximumFractionDigits: 2,
 });
 
-function Summary({ items, total, review, busy, pay }) {
+function Summary({ items, subtotal, total, review, busy, pay }) {
   return <aside className="delivery-panel">
     <h2>Order summary</h2>
     {items.map(item => <div className="delivery-item" key={item.id}>
@@ -21,7 +21,8 @@ function Summary({ items, total, review, busy, pay }) {
       <span>{item.name} × {item.quantity}</span>
       <strong>{currency.format(item.price * item.quantity)}</strong>
     </div>)}
-    <div className="delivery-cost"><span>Subtotal</span><strong>{currency.format(total)}</strong></div>
+    <div className="delivery-cost"><span>Subtotal</span><strong>{currency.format(subtotal)}</strong></div>
+    {subtotal>total && <div className="delivery-cost">Savings <strong>−{currency.format(subtotal-total)}</strong></div>}
     <div className="delivery-cost"><span>Delivery</span><span>{currency.format(0)}</span></div>
     <div className="delivery-cost delivery-total"><span>Total</span><strong>{currency.format(total)}</strong></div>
     {review && <button className="btn jp-btn" type="button" onClick={pay} disabled={busy}>
@@ -63,7 +64,28 @@ function Delivery({ user, items, total }) {
   const heading = useRef(null);
   const shippingAddress = useSaved ? saved : address.trim();
   const contactPhone = phone.replace(/[\s()-]/g, '');
-  const amount = Number(order?.total ?? total);
+  const [code,setCode]=useState('');
+  const [deal,setDeal]=useState(null);
+  const [checking,setChecking]=useState(true);
+  useEffect(()=>{
+    const controller=new AbortController();
+    accountApi('offer',{signal:controller.signal}).then(setDeal)
+      .catch(err=>{if(!controller.signal.aborted)setError(err.message);})
+      .finally(()=>{if(!controller.signal.aborted)setChecking(false);});
+    return ()=>controller.abort();
+  },[]);
+  async function apply(value) {
+    setChecking(true);
+    setError('');
+    try {
+      const result=await accountApi('offer?code='+encodeURIComponent(value.trim()));
+      setDeal(result);
+      setCode('');
+    } catch(err) { setError(err.message); }
+    finally { setChecking(false); }
+  }
+  const amount = Number(order?.total ?? (deal ? items.reduce((sum,item)=>
+    sum+Math.round(Math.round(Number(item.price)*100)*(100-deal.percent)/100)*item.quantity,0)/100 : total));
   useEffect(() => { heading.current?.focus(); }, [review]);
 
   function continueToPayment(event) {
@@ -86,14 +108,14 @@ function Delivery({ user, items, total }) {
           method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             items: items.map(({ id, quantity }) => ({ id, quantity })),
-            shippingAddress, contactPhone,
+            shippingAddress, contactPhone, coupon:deal?.code, percent:deal?.percent || 0,
           }),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Could not create the order.');
         pending = data;
         setOrder(data);
-        if (Math.round(Number(data.total) * 100) !== Math.round(total * 100)) {
+        if (Math.round(Number(data.total) * 100) !== Math.round(amount * 100)) {
           setError('The order total changed. Review the updated amount before paying.');
           setBusy(false);
           return;
@@ -159,6 +181,17 @@ function Delivery({ user, items, total }) {
                 <span>Paystack secure payment<small>Choose your preferred payment method on Paystack.</small></span>
               </label>
             </div>
+            {!order && <div className="my-3">
+              <label htmlFor="coupon">Coupon code</label>
+              <div className="input-group">
+                <input className="form-control" id="coupon" maxLength={24} value={code} disabled={checking || busy}
+                  onChange={e=>setCode(e.target.value)} />
+                <button type="button" className="btn btn-outline-success" disabled={checking || busy}
+                  onClick={()=>apply(code)}>Apply</button>
+              </div>
+              {deal && <p role="status">{deal.code} · {deal.percent}% off {deal.flash ? '· Flash sale' :
+                <button type="button" className="btn btn-link" disabled={checking || busy} onClick={()=>apply('')}>Remove</button>}</p>}
+            </div>}
             <h3>Delivery address</h3>
             <p>{shippingAddress} · {contactPhone}</p>
             <p>Standard delivery</p>
@@ -168,7 +201,7 @@ function Delivery({ user, items, total }) {
             {error && <p role="alert" className="alert alert-danger">{error}</p>}
           </>}
         </div>
-        <Summary items={items} total={amount} review={review} busy={busy} pay={pay} />
+        <Summary items={items} subtotal={total} total={amount} review={review} busy={busy || checking} pay={pay} />
       </div>
     </main>
   </ShopFrame>;

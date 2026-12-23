@@ -22,8 +22,8 @@
 }
 .auth-panel input:focus { outline:3px solid #3a7d4433; border-color:var(--jp-green) }
 .auth-password { position:relative }
-.auth-password input { padding-right:76px }
-.jp-shop .auth-password button:not(.btn) { position:absolute; right:0; inset-block:0; padding:0 16px; color:#32673c }
+.auth-password input { padding-right:56px }
+.jp-shop .auth-password button:not(.btn) { position:absolute; right:0; inset-block:0; display:grid; place-items:center; width:50px; padding:0; color:#32673c }
 .auth-panel .jp-btn { width:100%; min-height:50px; margin-top:32px; border-radius:9px }
 .auth-panel .auth-switch { text-align:center; margin:24px 0 0; font-size:15px }
 .auth-panel .auth-switch a { color:#32673c; font-weight:700 }
