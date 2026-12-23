@@ -1,3 +1,5 @@
+import { NoticeCenter } from './pages/NoticeCenter.jsx';
+import Monitor from './pages/Monitor.jsx';
 import Spending from './pages/Spending.jsx';
 import { About } from "./pages/Market.jsx";
 import HelpPages from './pages/HelpPages.jsx';
@@ -19,9 +21,9 @@ function App() {
   const { user, logout } = useAuth();
   const { count } = useCart();
   return (
-    <>
+    <NoticeCenter key={user?.id || "guest"} user={user}>
       {!['/', '/cart', '/login', '/register', '/orders', '/checkout', '/payment/callback',
-        '/spending', '/seller', '/about', '/notifications', '/support', '/admin', '/profile', '/security', '/addresses', '/order-requests'].includes(pathname) && !pathname.startsWith("/products/") && <header className="jp-header py-3">
+        '/monitor', '/spending', '/seller', '/about', '/notifications', '/support', '/admin', '/profile', '/security', '/addresses', '/order-requests'].includes(pathname) && !pathname.startsWith("/products/") && <header className="jp-header py-3">
         <div className="container d-flex justify-content-between align-items-center">
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           
@@ -62,6 +64,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/notifications" element={<HelpPages />} />
         <Route path="/support" element={<HelpPages support />} />
+        <Route path="/monitor" element={<Monitor />} />
         <Route path="/spending" element={<Spending />} />
         <Route path="/seller" element={<Admin personal />} />
         <Route path="/admin" element={<Admin />} />
@@ -70,7 +73,7 @@ function App() {
         <Route path="/order-requests" element={<AccountPages page="requests" />} />
         <Route path="/profile" element={<Profile />} />
       </Routes>
-    </>
+    </NoticeCenter>
   );
 }
 

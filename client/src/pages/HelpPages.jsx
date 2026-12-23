@@ -1,3 +1,4 @@
+import { useNotices, NoticeLabel } from './NoticeCenter.jsx';
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -84,6 +85,7 @@ function Help({ user }) {
 }
 
 function Notifications() {
+  const {refresh,unread,latest}=useNotices();
   const [rows,setRows] = useState(null);
   const [error,setError] = useState('');
   const [version,setVersion] = useState(0);
@@ -92,17 +94,18 @@ function Notifications() {
     accountApi('notifications',{signal:controller.signal}).then(setRows)
       .catch(err => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
-  },[version]);
+  },[version,unread,latest]);
   async function mark(id) {
     try {
       await accountApi('notifications/read',{method:'PATCH',body:JSON.stringify({ id })});
+      refresh();
       setRows(old => old.map(r => id==='all' || r.id===id ? {...r,read_at:true} : r));
     } catch (err) { setError(err.message); }
   }
-  return <AccountLayout title="Notifications" subtitle="Order, delivery and account updates.">
+  return <AccountLayout title={<NoticeLabel/>} subtitle="Order, delivery and account updates.">
     <div className="order-panel jp-notices">
       <div className="order-top"><h2>Recent updates</h2>
-        {rows?.some(r => !r.read_at) && <button className="btn btn-outline-success" onClick={() => mark('all')}>Mark all read</button>}
+        {(unread>0 || rows?.some(r => !r.read_at)) && <button className="btn btn-outline-success" onClick={() => mark('all')}>Mark all read</button>}
       </div>
       {error && <p role="alert">{error} <button className="btn btn-outline-success" onClick={() => {setError('');setVersion(v=>v+1);}}>Refresh</button></p>}
       {!rows && !error && <p>Loading updates…</p>}

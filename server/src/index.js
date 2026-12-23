@@ -10,7 +10,7 @@ import { requireAuth, requireRole } from './middleware/auth.js';
 import cors from 'cors';
 import { startCleanup } from './jobs/cancelUnpaid.js';
 
-import { installManagement, validateProduct } from './management.js';
+import { installManagement, validateProduct, validPhotos } from './management.js';
 import { installPayments } from './payments.js';
 import { installAccount } from './account.js';
 import { installRecovery } from './recovery.js';
@@ -293,6 +293,18 @@ app.get('/api/health', async (req, res) => {
     }
   });
   
+  catalogue('patch', 'products/:id/photos', managementReady, async (req,res) => {
+    const gallery=req.body?.gallery;
+    if(!validPhotos(gallery)) return res.status(400).json({message:'Choose up to six Cloudinary photos.'});
+    try {
+      const {rows}=await query(`UPDATE products SET gallery=$1::jsonb,image_url=$1::jsonb->>0
+        WHERE id=$2 AND ($3='admin' OR seller_id=$4) RETURNING id,image_url,gallery`,
+        [JSON.stringify(gallery),req.params.id,req.catalogRole,req.user.id]);
+      if(!rows.length) return res.status(404).json({message:'Product unavailable.'});
+      res.json(rows[0]);
+    } catch { res.status(500).json({message:'Could not save photos.'}); }
+  });
+
   catalogue('delete', 'products/:id', async (req, res) => {
     try {
       const { rowCount } = await query(

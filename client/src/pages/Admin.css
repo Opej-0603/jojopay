@@ -83,3 +83,17 @@
 .person-view > div { display:flex; flex-wrap:wrap; gap:10px }
 .person-view small { display:block; margin-top:12px }
 .person-view .btn:last-child:not(:only-child) { color:#92382b; border-color:#b45245; background:white }
+.jp-shop .jp-bell { display:inline-flex; gap:4px; align-items:center; min-height:38px; white-space:nowrap }
+.jp-bell strong,.jp-manage nav a strong { background:#ffda83; color:#183c28; padding:2px 6px; border-radius:12px; font-size:13px }
+.jp-manage main .photo-action { display:inline-block; background:#e5efe0; padding:6px 10px; border-radius:8px; margin-right:6px; text-decoration:none }
+.photos-only { max-width:840px }
+.jp-manage .photo-editor .photo-picker { position:relative; display:grid; text-align:center; padding:24px 8px; background:#f2f7ec; border:2px dashed #79a077; border-radius:14px; color:#265632; font-weight:700 }
+.jp-manage .photo-editor .photo-replace { position:relative; display:inline-block; margin:0; color:#286134; text-decoration:underline }
+.jp-manage .photo-editor input[type=file] { margin:0; padding:0; position:absolute; inset:0; height:100%; width:100%; opacity:0; cursor:pointer }
+.photo-editor label:focus-within { outline:3px solid #b6811c }
+.photo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr)); gap:14px; margin:16px 0 }
+.photo-grid article { padding:12px; border:1px solid var(--jp-border); border-radius:12px; min-width:0 }
+.photo-grid img { display:block; width:100%; height:155px; object-fit:contain; background:#f8f6f0; margin-bottom:10px; border-radius:9px }
+.photo-grid article > div { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap }
+.jp-manage .photo-grid article > div button { color:#973526 }
+@media(max-width:1000px) { .jp-manage form.manage-pair .photo-editor { grid-row:1; grid-column:1/-1 } }

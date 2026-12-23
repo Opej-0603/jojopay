@@ -1,3 +1,4 @@
+import { NoticeBell, NoticeLabel, useNotices } from './NoticeCenter.jsx';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -5,6 +6,7 @@ import { useCart } from '../context/CartContext.jsx';
 import './Home.css';
 
 export default function ShopFrame({ children, categoryLink = '/?browse=1#filters', initialText = '', onSearch }) {
+  const {monitor}=useNotices();
   const { user, logout } = useAuth();
   const { count } = useCart();
   const navigate = useNavigate();
@@ -31,10 +33,11 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
       <Link to="/orders">Orders</Link>
       <button onClick={() => navigate('/?browse=1&view=saved')}>Wishlist</button>
       <Link to="/cart" aria-live="polite">Cart ({count})</Link>
+      {user && <NoticeBell/>}
       <details><summary>Account</summary><div>
         {user ? <>
           <Link to="/profile">Profile</Link><Link to="/spending">My spending</Link>
-          <Link to="/notifications">Notifications</Link><Link to="/support">Help centre</Link>
+          <Link to="/notifications"><NoticeLabel/></Link>{monitor && <Link to="/monitor">Store monitor</Link>}<Link to="/support">Help centre</Link>
           {user.role==='admin' && <Link to="/admin">Owner dashboard</Link>}
           {['admin','seller'].includes(user.role) && <Link to="/seller">My store</Link>}
           <button onClick={logout}>Logout</button>

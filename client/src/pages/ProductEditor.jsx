@@ -14,22 +14,25 @@ async function upload(file,scope) {
   return image.secure_url;
 }
 
-export default function ProductEditor({ product, categories, scope }) {
+export default function ProductEditor({ product, categories, scope, photosOnly=false }) {
   const navigate = useNavigate();
   const [photos,setPhotos] = useState(product?.gallery?.length ? product.gallery : product?.image_url?[product.image_url]:[]);
   const [busy,setBusy] = useState('');
   const [error,setError] = useState('');
-  async function choose(event) {
+  async function choose(event,replaceIndex=null) {
     const files = [...event.target.files];
     event.target.value='';
-    if (files.length+photos.length>6 || files.some(f=>!['image/jpeg','image/png'].includes(f.type) || f.size>5*1024*1024)) {
-      return setError('Use up to six JPG or PNG images, each no larger than 5 MB.');
+    if(!files.length || busy) return;
+    if (files.length+photos.length-(replaceIndex===null?0:1)>6 || files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type) || f.size>5*1024*1024)) {
+      return setError('Use up to six JPG, PNG or WebP images, each no larger than 5 MB.');
     }
     setBusy('Uploading…');setError('');
     try {
-      for (const file of files) {
+      for (const [i,file] of files.entries()) {
+        setBusy('Uploading '+(i+1)+' of '+files.length+'…');
         const src = await upload(file,scope);
-        setPhotos(old=>[...new Set([...old,src])]);
+        setPhotos(old=>replaceIndex===null?[...new Set([...old,src])]:
+          old.map((photo,index)=>index===replaceIndex?src:photo));
       }
     } catch(err) {setError(err.message);}
     finally {setBusy('');}
@@ -40,7 +43,11 @@ export default function ProductEditor({ product, categories, scope }) {
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setBusy('Saving…');setError('');
     try {
-      await accountApi(scope+'/products'+(product?'/'+product.id:''),{
+      if(photosOnly) {
+        await accountApi(scope+'/products/'+product.id+'/photos',{
+          method:'PATCH',body:JSON.stringify({gallery:photos})
+        });
+      } else await accountApi(scope+'/products'+(product?'/'+product.id:''),{
         method:product?'PUT':'POST',
         body:JSON.stringify({...fields,price:Number(fields.price),stock:Number(fields.stock),
           categoryId:Number(fields.categoryId),oldPrice:fields.oldPrice?Number(fields.oldPrice):null,gallery:photos}),
@@ -48,8 +55,9 @@ export default function ProductEditor({ product, categories, scope }) {
       navigate('/'+scope+'?tab=products');
     } catch(err) {setError(err.message);setBusy('');}
   }
-  return <form onSubmit={save} className="manage-pair">
-    <section>
+  const back='/'+scope+'?tab=products';
+  return <form onSubmit={save} className={photosOnly?'photos-only':'manage-pair'}>
+    {!photosOnly && <section>
       <h2>Product information</h2>
       <label>Product name<input name="name" maxLength={160} required defaultValue={product?.name} /></label>
       <label>Brand<input name="brand" maxLength={80} defaultValue={product?.brand || ''} /></label>
@@ -64,21 +72,34 @@ export default function ProductEditor({ product, categories, scope }) {
       </div>
       <label>Stock<input type="number" name="stock" min="0" step="1" required defaultValue={product?.stock} /></label>
       <label>Variation<input name="variation" maxLength={120} placeholder="Colour or size" defaultValue={product?.variation || ''} /></label>
-      {error && <p role="alert">{error}</p>}
       <div className="manage-tools"><button disabled={!!busy} className="btn jp-btn">{busy || 'Save product'}</button>
-        <Link to={'/'+scope+'?tab=products'}>Cancel</Link></div>
-    </section>
-    <section><h2>Product images</h2>
-      <label className="manage-upload">Upload product images
-        <input type="file" accept="image/jpeg,image/png" multiple disabled={!!busy} onChange={choose} />
+        <Link to={back}>Cancel</Link></div>
+    </section>}
+    <section className="photo-editor">
+      <h2>{photosOnly ? product.name : 'Product images'}</h2>
+      <p>Choose up to six JPG, PNG or WebP images, 5 MB each. The primary photo appears in the shop.</p>
+      <label className="photo-picker">
+        <span>＋ {photos.length===6?'Gallery full':'Upload images'} · {photos.length}/6</span>
+        <input aria-label="Upload product images" type="file" accept="image/jpeg,image/png,image/webp"
+          multiple disabled={!!busy || photos.length===6} onChange={choose}/>
       </label>
-      <small>JPG or PNG · 5 MB each · Up to six images</small>
-      {photos.map((src,i)=><div key={src} className="manage-photo">
+      {busy && <p role="status">{busy}</p>}
+      {error && <p role="alert">{error}</p>}
+      <div className="photo-grid">{photos.map((src,i)=><article key={src}>
         <img src={src} alt={'Product photo '+(i+1)} />
         {i===0?<strong>Primary</strong>:<button type="button" disabled={!!busy}
           onClick={()=>setPhotos([src,...photos.filter(p=>p!==src)])}>Make primary</button>}
-        <button type="button" disabled={!!busy} onClick={()=>setPhotos(photos.filter(p=>p!==src))}>Remove</button>
-      </div>)}
+        <div><label className="photo-replace">Replace
+          <input type="file" aria-label={'Replace photo '+(i+1)} disabled={!!busy}
+            accept="image/jpeg,image/png,image/webp" onChange={event=>choose(event,i)}/>
+        </label>
+        <button type="button" disabled={!!busy} onClick={()=>setPhotos(photos.filter(p=>p!==src))}>Remove</button></div>
+      </article>)}</div>
+      <small>Save to publish your changes. Removing a photo detaches it from this product.</small>
+      {photosOnly && <div className="manage-tools">
+        <button className="btn jp-btn" disabled={!!busy}>{busy || 'Save photos'}</button>
+        <Link to={back}>Cancel</Link>
+      </div>}
     </section>
   </form>;
 }

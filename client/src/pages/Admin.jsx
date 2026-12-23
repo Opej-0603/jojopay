@@ -1,3 +1,5 @@
+import { NoticeLabel, useNotices } from './NoticeCenter.jsx';
+import { Team } from './Monitor.jsx';
 import { Market } from './Market.jsx';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
@@ -24,6 +26,8 @@ const tools = {
 };
 const pages = {
   ...tools,
+  admins:['Admins','Manage your monitoring assistant.'],
+  photos:['Product photos','Update the gallery without changing stock or pricing.'],
   overview:['Overview','Monitor store performance and operations.'],
   orders:['Order management','Search, filter and manage customer orders.'],
   products:['Products & inventory','Manage listings, prices, stock and availability.'],
@@ -141,7 +145,7 @@ function Inventory({ products, reload, scope }) {
         <td><div className="manage-product"><ProductImage product={p} />{p.name}</div></td>
         <td>{p.category}</td><td>{money(p.price)}</td><td>{p.stock}</td>
         <td><span className="manage-tag" data-tone={p.stock<=5?'warm':''}>{p.stock===0?'Sold out':p.stock<=5?'Low stock':'In stock'}</span></td>
-        <td><Link to={url('edit')+'&id='+p.id}>Edit</Link> <button onClick={()=>remove(p)}>Delete</button></td>
+        <td><Link className="photo-action" to={url('photos')+'&id='+p.id}>Photos</Link> <Link to={url('edit')+'&id='+p.id}>Edit</Link> <button onClick={()=>remove(p)}>Delete</button></td>
       </tr>)}</tbody>
     </table></div>
     {!rows.length && <p>No matching products.</p>}
@@ -149,6 +153,7 @@ function Inventory({ products, reload, scope }) {
 }
 
 function Console({ admin, user }) {
+  const {monitor}=useNotices();
   const scope=admin?'admin':'seller';
   const url=page=>'/'+scope+'?tab='+page;
   const [params] = useSearchParams();
@@ -157,7 +162,7 @@ function Console({ admin, user }) {
   const [version,setVersion] = useState(0);
   const requested = params.get('tab');
   const allowed = admin ? Object.keys(pages).filter(k=>!['seller','sales','payouts'].includes(k)) :
-    ['seller','products','inventory','edit','sales','payouts'];
+    ['seller','products','inventory','edit','photos','sales','payouts'];
   const tab = allowed.includes(requested) ? requested : admin?'overview':allowed[0];
   const id = params.get('id');
   const reload = () => setVersion(v=>v+1);
@@ -167,11 +172,11 @@ function Console({ admin, user }) {
     setError('');
     setData(null);
     window.scrollTo(0,0);
-    const paths={fulfill:'admin/orders/'+encodeURIComponent(id || ''),customers:'admin/people',
+    const paths={admins:'admin/people',fulfill:'admin/orders/'+encodeURIComponent(id || ''),customers:'admin/people',
       sellers:'admin/people',promotions:'admin/promotions',analytics:'admin/sales',
       seller:'seller/sales',sales:'seller/sales',payouts:'seller/sales'};
     Promise.all([
-      ['seller','overview','products','inventory','edit'].includes(tab)?get(scope+'/products'):[],
+      ['seller','overview','products','inventory','edit','photos'].includes(tab)?get(scope+'/products'):[],
       ['edit','promotions'].includes(tab)?get('categories'):[],
       ['overview','orders'].includes(tab)?get('admin/orders'):[],
       paths[tab]?get(paths[tab]):null,
@@ -186,8 +191,10 @@ function Console({ admin, user }) {
       <Link to="/"><img src="/shop/logo.png" alt="JojoPay" /></Link>
       <small>{admin?'STORE OWNER':'MY STORE'}<br/>{user.full_name}</small>
       <nav>
-        {Object.entries({overview:'Overview',seller:'Overview',orders:'Orders',sales:'Orders',products:'Products',inventory:'Inventory',customers:'Customers',sellers:'Sellers',promotions:'Promotions',analytics:'Analytics',payouts:'Payouts',support:'Support'}).map(([key,name])=>
-          allowed.includes(key) && <Link key={key} aria-current={tab===key || (tab==='fulfill' && key==='orders') || (tab==='edit' && key==='products')?'page':undefined} to={url(key)}>{name}</Link>)}
+        {Object.entries({overview:'Overview',seller:'Overview',orders:'Orders',sales:'Orders',products:'Products',inventory:'Inventory',customers:'Customers',sellers:'Sellers',promotions:'Promotions',analytics:'Analytics',payouts:'Payouts',support:'Support',admins:'Admins'}).map(([key,name])=>
+          allowed.includes(key) && <Link key={key} aria-current={tab===key || (tab==='fulfill' && key==='orders') || (['edit','photos'].includes(tab) && key==='products')?'page':undefined} to={url(key)}>{name}</Link>)}
+        <Link to="/notifications"><NoticeLabel/></Link>
+        {monitor && <Link to="/monitor">Store monitor</Link>}
         {admin && <Link to="/order-requests">Returns</Link>}
                 {admin ? <Link to="/seller">My store →</Link> : user.role==='admin' && <Link to="/admin">Owner dashboard →</Link>}
         <Link to="/profile">My profile</Link><Link to="/">Storefront</Link>
@@ -197,6 +204,8 @@ function Console({ admin, user }) {
       <h1>{tab==='edit' && id?'Edit product':pages[tab][0]}</h1><p>{pages[tab][1]}</p>
       {error ? <p role="alert">{error} <button onClick={reload}>Try again</button></p> :
        data?.tab!==tab || data.id!==id ? <p role="status">Loading…</p> :
+       tab==='admins'? <Team people={data.extra} reload={reload}/> :
+       tab==='photos'? product ? <ProductEditor key={id} scope={scope} product={product} photosOnly/> : <p>Product unavailable.</p> :
        tools[tab]? <Market key={tab} tab={tab} data={data} reload={reload}/> :
        tab==='overview'? <Overview {...data} /> :
        tab==='orders'? <OrderList rows={data.orders} reload={reload} /> :

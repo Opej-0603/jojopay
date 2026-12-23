@@ -1,3 +1,4 @@
+import { monitorRoutes, prepareMonitor } from './monitor.js';
 import { marketRoutes } from './market.js';
 import { readFileSync } from 'node:fs';
 
@@ -7,10 +8,7 @@ const notices = 'jojopay_private.notifications';
 const support = 'jojopay_private.support';
 const trim = value => typeof value === 'string' ? value.trim() : '';
 
-export function validateProduct(req, res, next) {
-  const body = req.body || {};
-  const { price, oldPrice, stock, categoryId, gallery = [] } = body;
-  const money = n => /^\d{1,10}(\.\d{1,2})?$/.test(String(n));
+export function validPhotos(gallery) {
   const photo = url => {
     try {
       const parsed = new URL(url);
@@ -18,10 +16,18 @@ export function validateProduct(req, res, next) {
         parsed.pathname.startsWith('/' + process.env.CLOUDINARY_CLOUD_NAME + '/image/upload/');
     } catch { return false; }
   };
+  return Array.isArray(gallery) && gallery.length<=6 && gallery.every(photo) &&
+    new Set(gallery).size===gallery.length;
+}
+
+export function validateProduct(req, res, next) {
+  const body = req.body || {};
+  const { price, oldPrice, stock, categoryId, gallery = [] } = body;
+  const money = n => /^\d{1,10}(\.\d{1,2})?$/.test(String(n));
   if (!trim(body.name) || trim(body.name).length > 160 || trim(body.brand).length > 80 ||
       trim(body.variation).length > 120 || !money(price) || (oldPrice != null && !money(oldPrice)) ||
       !/^\d{1,9}$/.test(String(stock)) || !/^[1-9]\d{0,8}$/.test(String(categoryId)) ||
-      !Array.isArray(gallery) || gallery.length > 6 || !gallery.every(photo)) {
+      !validPhotos(gallery)) {
     return res.status(400).json({ message: 'Check the product details, prices, stock and Cloudinary images.' });
   }
   body.name = trim(body.name);
@@ -35,13 +41,14 @@ export function installManagement(app, { query, requireAuth, requireRole }) {
       .then(({ rows }) => rows[0].installed || query(migration))
       .then(() => query("SELECT to_regclass('jojopay_private.payouts') AS installed"))
       .then(({rows})=>rows[0].installed || query(market))
+      .then(()=>prepareMonitor(query))
       .catch(error => { pending = null; throw error; });
     return pending;
   }
-  prepare().catch(err => console.error('Run 025_management.sql then 031_market.sql', err.code));
+  prepare().catch(err => console.error('Run 025_management.sql, 031_market.sql and 040_monitor.sql', err.code));
   const ready = async (req, res, next) => {
     try { await prepare(); next(); }
-    catch { res.status(503).json({ message: 'Management setup incomplete. Run 025_management.sql then 031_market.sql.' }); }
+    catch { res.status(503).json({ message: 'Management setup incomplete. Run 025_management.sql, 031_market.sql and 040_monitor.sql.' }); }
   };
   function endpoint(method, path, handler) {
     const roles = path.startsWith('admin/') ? [requireRole('admin')] : path.startsWith('seller/') ? [requireRole('seller','admin')] : [];
@@ -57,7 +64,7 @@ export function installManagement(app, { query, requireAuth, requireRole }) {
 
   endpoint('get','notifications',async (req,res) => {
     const { rows } = await query(`SELECT id,title,message,created_at,read_at,order_id
-      FROM ${notices} WHERE user_id=$1 ORDER BY id DESC LIMIT 100`, [req.user.id]);
+      FROM ${notices} WHERE user_id=$1 ORDER BY (read_at IS NULL) DESC,id DESC LIMIT 100`, [req.user.id]);
     res.json(rows);
   });
   endpoint('patch','notifications/read',async (req,res) => {
@@ -117,6 +124,7 @@ export function installManagement(app, { query, requireAuth, requireRole }) {
     if (!rows.length) return res.status(409).json({ message:'Order changed. Refresh and check its current status.' });
     res.json(rows[0]);
   });
+  monitorRoutes(endpoint,query);
   marketRoutes(endpoint,query);
   return ready;
 }

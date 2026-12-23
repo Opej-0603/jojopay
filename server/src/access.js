@@ -27,6 +27,8 @@ export function accessRoutes(endpoint,query) {
 
   endpoint('get','admin/people',async(req,res)=>{
     const {rows}=await query(`SELECT u.id,u.full_name,u.email,u.phone,u.created_at,u.jp_access AS access,
+        EXISTS(SELECT 1 FROM jojopay_private.store_team WHERE monitor_id=u.id) AS monitor,
+        u.role IN ('buyer','seller') AS eligible,
         CASE WHEN u.role='seller' THEN 'seller' ELSE 'buyer' END AS role,a.store,a.status,
         (SELECT count(*) FROM orders WHERE user_id=u.id) AS purchases,
         (SELECT count(DISTINCT i.order_id) FROM order_items i JOIN products p ON p.id=i.product_id
