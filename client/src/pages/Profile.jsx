@@ -1,3 +1,4 @@
+import GoogleButton from './GoogleButton.jsx';
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -9,6 +10,7 @@ export default function Profile() {
   const [form, setForm] = useState({ fullName: '', phone: '', address: '' });
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
+  const [linked,setLinked]=useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -27,6 +29,7 @@ export default function Profile() {
             address: data.address || '',
           });
           setEmail(data.email);
+          setLinked(data.google_linked===true);
         } else {
           setError(data.message);
         }
@@ -107,6 +110,13 @@ export default function Profile() {
           </button>
         </form>
       )}
+      {!loading && email && <section className="account-entry">
+        <h2>Google sign-in</h2>
+        {linked ? <p role="status">Google connected to {email}</p> : <>
+          <p>To connect Google, choose the account for {email}.</p>
+          <GoogleButton mode="link" onLinked={()=>setLinked(true)}/>
+        </>}
+      </section>}
       <Link to="/addresses">Manage saved addresses →</Link>
       </div>
     </AccountLayout>

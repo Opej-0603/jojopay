@@ -1,3 +1,4 @@
+import GoogleButton from './GoogleButton.jsx';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { API } from '../api.js';
@@ -6,7 +7,7 @@ import PasswordField from './PasswordField.jsx';
 
 export default function Register() {
   const navigate = useNavigate();
-  const fromCart = useLocation().state?.fromCart === true;
+  const { state } = useLocation();
   const [form, setForm] = useState({
     fullName: '', email: '', phone: '', password: '', confirm: '',
   });
@@ -41,7 +42,7 @@ export default function Register() {
       if (response.status === 409) {
         setError('An account with this email already exists. Please log in.');
       } else if (response.status === 201) {
-        navigate('/login', { replace: true, state: { registered: true, fromCart } });
+        navigate('/login', { replace: true, state: { ...state, registered: true } });
       } else {
         setError('Could not create your account. Check your details and try again.');
       }
@@ -53,6 +54,7 @@ export default function Register() {
   }
 
   return <AuthLayout title="Create an account" subtitle="Join JojoPay for a better shopping experience.">
+    <GoogleButton mode="register" initialPhone={form.phone} />
     <form className="auth-register" onSubmit={handleSubmit} aria-busy={loading}>
       <label htmlFor="fullName">Full name</label>
       <input id="fullName" name="fullName" autoComplete="name" placeholder="Your full name"
@@ -73,6 +75,6 @@ export default function Register() {
         {loading ? 'Creating account…' : 'Create account'}
       </button>
     </form>
-    <p className="auth-switch">Already registered? <Link to="/login" state={{ fromCart }}>Log in</Link></p>
+    <p className="auth-switch">Already registered? <Link to="/login" state={state}>Log in</Link></p>
   </AuthLayout>;
 }

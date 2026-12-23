@@ -1,7 +1,7 @@
+import GoogleButton from './GoogleButton.jsx';
+import useSignIn from './useSignIn.js';
 import { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useCart } from '../context/CartContext.jsx';
+import { Link, useLocation } from 'react-router-dom';
 import { API } from '../api.js';
 
 import ForgotPassword from './ForgotPassword.jsx';
@@ -16,9 +16,7 @@ export default function Login() {
 }
 
 function LoginForm() {
-  const { transferGuestCart } = useCart();
-  const navigate = useNavigate();
-  const { login } = useAuth();
+  const finish = useSignIn();
   const location = useLocation();
   const fromCart = location.state?.fromCart === true;
   const justRegistered = location.state?.registered;
@@ -45,20 +43,7 @@ function LoginForm() {
       if (!res.ok) {
         setError(data.message || 'Login failed. Please try again.');
       } else {
-        if (fromCart) {
-          try {
-            transferGuestCart(data.user.id);
-          } catch {
-            setError('Could not combine the carts. Check browser storage and try again.');
-            return;
-          }
-        }
-        login(data);
-        const fromOrders = location.state?.fromOrders === true;
-        const payment = location.state?.payment;
-        if (payment) return navigate('/payment/callback?reference=' + encodeURIComponent(payment), { replace: true });
-        const home = data.user.role==='admin' ? '/admin' : data.user.role==='seller' ? '/seller' : '/';
-        navigate(fromCart ? '/checkout' : fromOrders ? '/orders' : home, { replace: fromCart || fromOrders });
+        try { finish(data); } catch (err) { setError(err.message); }
       }
     } catch {
       setError('Could not reach the server.');
@@ -76,6 +61,7 @@ function LoginForm() {
       Registration received. You can log in once the store owner approves your account.
     </div>}
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
+    <GoogleButton mode="login" />
     <form onSubmit={handleSubmit} aria-busy={loading}>
       <label htmlFor="email">Email address</label>
       <input id="email" name="email" type="email" autoComplete="email" required
@@ -87,6 +73,6 @@ function LoginForm() {
         {loading ? 'Logging in…' : 'Log in'}
       </button>
     </form>
-    <p className="auth-switch">New to JojoPay? <Link to="/register" state={{ fromCart }}>Create an account</Link></p>
+    <p className="auth-switch">New to JojoPay? <Link to="/register" state={location.state}>Create an account</Link></p>
   </AuthLayout>;
 }

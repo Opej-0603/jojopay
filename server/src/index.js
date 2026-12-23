@@ -1,9 +1,9 @@
 import 'dotenv/config';
-import { accountRole, prepareAccess } from './access.js';
+import { prepareAccess } from './access.js';
 import { offer } from './market.js';
 import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
-import jwt from 'jsonwebtoken';
+import { installGoogle, startSession } from './google.js';
 import express from 'express';
 import { query, getClient } from './db.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
@@ -21,6 +21,7 @@ app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
 await prepareAccess(query);
+installGoogle(app,{query,requireAuth});
 installRecovery(app, { query, getClient });
 const managementReady = installManagement(app, { query, requireAuth, requireRole });
 
@@ -58,13 +59,7 @@ app.get('/api/health', async (req, res) => {
         return res.status(401).json({ message: 'Invalid email or password.' });
       }
   
-      if (user.jp_access!=='active') return res.status(403).json({message:user.jp_access==='pending'
-        ? 'Your account is awaiting approval from the store owner.'
-        : 'Your account is suspended. Contact the store owner.'});
-      user.role=accountRole(user);
-      const { password_hash, session_version, jp_access, ...safeUser } = user;
-      const token = jwt.sign({ id: user.id, role: user.role, session_version }, process.env.JWT_SECRET, { expiresIn: '1d' });
-res.json({ user: safeUser, token });
+      return startSession(res,user);
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
@@ -73,7 +68,9 @@ res.json({ user: safeUser, token });
   app.get('/api/auth/me', requireAuth, async (req, res) => {
     try {
       const { rows } = await query(
-        'SELECT id, full_name, email, phone, address, role FROM users WHERE id = $1',
+        `SELECT id, full_name, email, phone, address, role,
+          (to_jsonb(users)->>'google_subject') IS NOT NULL AS google_linked
+         FROM users WHERE id = $1`,
         [req.user.id]
       );
       res.json({...rows[0],role:req.user.role});

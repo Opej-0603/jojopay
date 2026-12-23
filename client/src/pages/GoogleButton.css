@@ -1,0 +1,8 @@
+.jp-google { min-width:0; margin:16px 0; overflow-wrap:anywhere }
+.jp-google > div:first-child { max-width:400px; margin:auto }
+.jp-google .btn-link { color:var(--jp-green); font-weight:600 }
+.jp-google small { display:block; margin:10px 0 16px }
+.jp-google [role=alert],.jp-google [role=status] { font-size:14px; color:#526457 }
+.google-divider { display:flex; align-items:center; gap:14px; margin:20px 0 0; font-size:13px; color:#526457 }
+.google-divider::before,.google-divider::after { content:""; height:1px; flex:1; background:var(--jp-border) }
+.jp-shop .jp-auth > .auth-panel { min-width:0 }
