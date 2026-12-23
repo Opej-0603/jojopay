@@ -44,7 +44,7 @@ export function installManagement(app, { query, requireAuth, requireRole }) {
     catch { res.status(503).json({ message: 'Management setup incomplete. Run 025_management.sql then 031_market.sql.' }); }
   };
   function endpoint(method, path, handler) {
-    const roles = path.startsWith('admin/') ? [requireRole('admin')] : path.startsWith('seller/') ? [requireRole('seller')] : [];
+    const roles = path.startsWith('admin/') ? [requireRole('admin')] : path.startsWith('seller/') ? [requireRole('seller','admin')] : [];
     app[method]('/api/' + path, requireAuth, ...roles, ready, async (req, res) => {
       res.set('Cache-Control','no-store');
       try { await handler(req, res); }

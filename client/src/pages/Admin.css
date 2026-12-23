@@ -78,3 +78,8 @@
 .market-about article { background:white; padding:24px; border:1px solid var(--jp-border); border-radius:16px }
 .market-about article a { color:var(--jp-green); text-decoration:underline }
 .market-about form { max-width:420px }
+.jp-manage aside small { overflow-wrap:anywhere }
+.person-view { padding:18px; margin:14px 0; border-radius:14px; background:#f2f7ef }
+.person-view > div { display:flex; flex-wrap:wrap; gap:10px }
+.person-view small { display:block; margin-top:12px }
+.person-view .btn:last-child:not(:only-child) { color:#92382b; border-color:#b45245; background:white }

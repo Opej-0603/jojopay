@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { accountApi } from './accountApi.js';
 
-async function upload(file) {
-  const signed = await accountApi('admin/upload-signature',{method:'POST'});
+async function upload(file,scope) {
+  const signed = await accountApi(scope+'/upload-signature',{method:'POST'});
   const data = new FormData();
   for (const key of ['folder','timestamp','signature']) data.append(key,signed[key]);
   data.append('api_key',signed.apiKey);
@@ -14,7 +14,7 @@ async function upload(file) {
   return image.secure_url;
 }
 
-export default function ProductEditor({ product, categories }) {
+export default function ProductEditor({ product, categories, scope }) {
   const navigate = useNavigate();
   const [photos,setPhotos] = useState(product?.gallery?.length ? product.gallery : product?.image_url?[product.image_url]:[]);
   const [busy,setBusy] = useState('');
@@ -28,7 +28,7 @@ export default function ProductEditor({ product, categories }) {
     setBusy('Uploading…');setError('');
     try {
       for (const file of files) {
-        const src = await upload(file);
+        const src = await upload(file,scope);
         setPhotos(old=>[...new Set([...old,src])]);
       }
     } catch(err) {setError(err.message);}
@@ -40,12 +40,12 @@ export default function ProductEditor({ product, categories }) {
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setBusy('Saving…');setError('');
     try {
-      await accountApi('admin/products'+(product?'/'+product.id:''),{
+      await accountApi(scope+'/products'+(product?'/'+product.id:''),{
         method:product?'PUT':'POST',
         body:JSON.stringify({...fields,price:Number(fields.price),stock:Number(fields.stock),
           categoryId:Number(fields.categoryId),oldPrice:fields.oldPrice?Number(fields.oldPrice):null,gallery:photos}),
       });
-      navigate('/admin?tab=products');
+      navigate('/'+scope+'?tab=products');
     } catch(err) {setError(err.message);setBusy('');}
   }
   return <form onSubmit={save} className="manage-pair">
@@ -66,7 +66,7 @@ export default function ProductEditor({ product, categories }) {
       <label>Variation<input name="variation" maxLength={120} placeholder="Colour or size" defaultValue={product?.variation || ''} /></label>
       {error && <p role="alert">{error}</p>}
       <div className="manage-tools"><button disabled={!!busy} className="btn jp-btn">{busy || 'Save product'}</button>
-        <Link to="/admin?tab=products">Cancel</Link></div>
+        <Link to={'/'+scope+'?tab=products'}>Cancel</Link></div>
     </section>
     <section><h2>Product images</h2>
       <label className="manage-upload">Upload product images

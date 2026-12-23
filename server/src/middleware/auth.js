@@ -1,3 +1,4 @@
+import { accountRole } from '../access.js';
 import { query } from '../db.js';
 import jwt from 'jsonwebtoken';
 
@@ -10,14 +11,18 @@ export async function requireAuth(req, res, next) {
   }
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    const tokenUser = jwt.verify(token, process.env.JWT_SECRET);
     const result = await query(
-      "SELECT COALESCE((to_jsonb(users)->>'session_version')::int, 0) AS version FROM users WHERE id = $1",
-      [req.user.id]
+      "SELECT id,email,role,session_version,jp_access FROM users WHERE id=$1",
+      [tokenUser.id]
     );
-    if (!result.rows.length || result.rows[0].version !== (req.user.session_version ?? 0)) {
+    const row=result.rows[0];
+    if (!row || row.jp_access!=='active' || row.session_version!==(tokenUser.session_version ?? 0)
+        || accountRole(row)!==tokenUser.role) {
       return res.status(401).json({ message: 'Please log in again.' });
     }
+    req.user={...tokenUser,id:row.id,role:accountRole(row)};
+    res.set('Cache-Control','no-store');
     next();
   } catch (err) {
     res.status(401).json({ message: 'Your session is invalid or has expired.' });

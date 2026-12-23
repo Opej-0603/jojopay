@@ -1,3 +1,4 @@
+import { accessRoutes } from './access.js';
 const clean = v => typeof v === 'string' ? v.trim() : '';
 const invalid = (res,message) => res.status(400).json({message});
 
@@ -25,14 +26,7 @@ export function marketRoutes(endpoint, query) {
     if (!rows.length) return invalid(res,'Order unavailable.');
     res.json(rows);
   });
-  endpoint('get','admin/people',async (req,res)=>{
-    res.json((await query(`SELECT u.id,u.full_name,u.email,u.role,a.store,a.status,
-      CASE WHEN u.role='seller' THEN (SELECT count(DISTINCT i.order_id) FROM order_items i
-        JOIN products p ON p.id=i.product_id WHERE p.seller_id=u.id)
-      ELSE (SELECT count(*) FROM orders WHERE user_id=u.id) END AS orders
-      FROM users u LEFT JOIN jojopay_private.applications a ON a.user_id=u.id
-      WHERE u.role IN ('buyer','seller') ORDER BY a.status='Review' DESC NULLS LAST,u.id DESC`)).rows);
-  });
+  accessRoutes(endpoint,query);
   endpoint('post','applications',async (req,res)=>{
     const store=clean(req.body.store);
     if (!store || store.length>100) return invalid(res,'Enter a store name.');
@@ -46,9 +40,9 @@ export function marketRoutes(endpoint, query) {
     if(!['Approved','Declined'].includes(status)) return invalid(res,'Choose a decision.');
     const {rows}=await query(`WITH decision AS (
       UPDATE jojopay_private.applications a SET status=$2 FROM users u
-      WHERE a.user_id=$1 AND a.status='Review' AND u.id=a.user_id AND u.role='buyer' RETURNING a.user_id
+      WHERE a.user_id=$1 AND a.status='Review' AND u.id=a.user_id AND u.role='buyer' AND u.jp_access='active' RETURNING a.user_id
     ), changed AS (
-      UPDATE users SET role='seller' WHERE id IN (SELECT user_id FROM decision) AND $2='Approved'
+      UPDATE users SET role='seller',session_version=session_version+1 WHERE id IN (SELECT user_id FROM decision) AND $2='Approved'
     ) INSERT INTO jojopay_private.notifications(user_id,title,message)
       SELECT user_id,'Seller application',$2::text || CASE WHEN $2='Approved' THEN '. Sign in again to manage your shop.' ELSE '.' END
       FROM decision RETURNING id`,[req.params.id,status]);

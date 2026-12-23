@@ -1,8 +1,9 @@
+import 'dotenv/config';
+import { accountRole, prepareAccess } from './access.js';
 import { offer } from './market.js';
 import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import 'dotenv/config';
 import express from 'express';
 import { query, getClient } from './db.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
@@ -19,6 +20,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
+await prepareAccess(query);
 installRecovery(app, { query, getClient });
 const managementReady = installManagement(app, { query, requireAuth, requireRole });
 
@@ -44,7 +46,7 @@ app.get('/api/health', async (req, res) => {
   
     try {
       const { rows } = await query(
-        `SELECT id, full_name, email, phone, address, role, password_hash,
+        `SELECT id, full_name, email, phone, address, role, jp_access, password_hash,
                   COALESCE((to_jsonb(users)->>'session_version')::int, 0) AS session_version
            FROM users WHERE email = $1`,
         [email.toLowerCase()]
@@ -56,7 +58,11 @@ app.get('/api/health', async (req, res) => {
         return res.status(401).json({ message: 'Invalid email or password.' });
       }
   
-      const { password_hash, session_version, ...safeUser } = user;
+      if (user.jp_access!=='active') return res.status(403).json({message:user.jp_access==='pending'
+        ? 'Your account is awaiting approval from the store owner.'
+        : 'Your account is suspended. Contact the store owner.'});
+      user.role=accountRole(user);
+      const { password_hash, session_version, jp_access, ...safeUser } = user;
       const token = jwt.sign({ id: user.id, role: user.role, session_version }, process.env.JWT_SECRET, { expiresIn: '1d' });
 res.json({ user: safeUser, token });
     } catch (err) {
@@ -70,7 +76,7 @@ res.json({ user: safeUser, token });
         'SELECT id, full_name, email, phone, address, role FROM users WHERE id = $1',
         [req.user.id]
       );
-      res.json(rows[0]);
+      res.json({...rows[0],role:req.user.role});
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
@@ -90,7 +96,7 @@ res.json({ user: safeUser, token });
       RETURNING id, full_name, email, phone, address, role`,
         [fullName.trim(), phone.trim(), address ? address.trim() : null, req.user.id]
       );
-      res.json(rows[0]);
+      res.json({...rows[0],role:req.user.role});
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
@@ -123,8 +129,8 @@ res.json({ user: safeUser, token });
         }
   
         const { rows } = await client.query(
-          `UPDATE products SET stock = stock - $1
-            WHERE id = $2 AND stock >= $1
+          `UPDATE products p SET stock = stock - $1
+            WHERE id = $2 AND stock >= $1 AND ${listingActive}
         RETURNING id, price`,
           [quantity, item.id]
         );
@@ -198,7 +204,17 @@ res.json({ user: safeUser, token });
     }
   });
 
-  app.post('/api/admin/products', requireAuth, requireRole('admin', 'seller'), managementReady, validateProduct, async (req, res) => {
+  // The URL determines the maximum product scope. A seller can never use owner scope.
+  function catalog(req,res,next) {
+    const personal=req.path.toLowerCase().startsWith('/api/seller/');
+    if (req.user.role!=='admin' && (!personal || req.user.role!=='seller')) {
+      return res.status(403).json({message:'You cannot access this catalogue.'});
+    }
+    req.catalogRole=personal?'seller':'admin';
+    next();
+  }
+
+  app.post(['/api/admin/products','/api/seller/products'], requireAuth, catalog, managementReady, validateProduct, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     if (!name || !categoryId || price === undefined || stock === undefined) {
@@ -226,7 +242,7 @@ res.json({ user: safeUser, token });
     }
   });
 
-  app.get('/api/admin/products', requireAuth, requireRole('admin', 'seller'), managementReady, async (req, res) => {
+  app.get(['/api/admin/products','/api/seller/products'], requireAuth, catalog, managementReady, async (req, res) => {
     try {
       const { rows } = await query(
         `SELECT p.id, p.name, p.brand, p.description, p.category_id AS "categoryId",
@@ -235,7 +251,7 @@ res.json({ user: safeUser, token });
            JOIN categories c ON c.id = p.category_id
           WHERE $1::text = 'admin' OR p.seller_id = $2
           ORDER BY p.id DESC`,
-        [req.user.role, req.user.id]
+        [req.catalogRole, req.user.id]
       );
       res.json(rows);
     } catch (err) {
@@ -243,7 +259,7 @@ res.json({ user: safeUser, token });
     }
   });
   
-  app.put('/api/admin/products/:id', requireAuth, requireRole('admin', 'seller'), managementReady, validateProduct, async (req, res) => {
+  app.put(['/api/admin/products/:id','/api/seller/products/:id'], requireAuth, catalog, managementReady, validateProduct, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     try {
@@ -256,7 +272,7 @@ res.json({ user: safeUser, token });
           WHERE id = $8 AND ($9 = 'admin' OR seller_id = $10)
       RETURNING *`,
         [name, brand || null, description || null, categoryId, price,
-         oldPrice ?? null, stock, req.params.id, req.user.role, req.user.id,
+         oldPrice ?? null, stock, req.params.id, req.catalogRole, req.user.id,
          req.body.gallery ? JSON.stringify(req.body.gallery) : null, req.body.variation || null]
       );
       if (rows.length === 0) {
@@ -268,11 +284,11 @@ res.json({ user: safeUser, token });
     }
   });
   
-  app.delete('/api/admin/products/:id', requireAuth, requireRole('admin', 'seller'), async (req, res) => {
+  app.delete(['/api/admin/products/:id','/api/seller/products/:id'], requireAuth, catalog, async (req, res) => {
     try {
       const { rowCount } = await query(
         `DELETE FROM products WHERE id = $1 AND ($2 = 'admin' OR seller_id = $3)`,
-        [req.params.id, req.user.role, req.user.id]
+        [req.params.id, req.catalogRole, req.user.id]
       );
       if (rowCount === 0) {
         return res.status(404).json({ message: 'Product not found, or it is not yours.' });
@@ -286,7 +302,7 @@ res.json({ user: safeUser, token });
     }
   });
 
-  app.post('/api/admin/upload-signature', requireAuth, requireRole('admin', 'seller'), (req, res) => {
+  app.post(['/api/admin/upload-signature','/api/seller/upload-signature'], requireAuth, catalog, (req, res) => {
     const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
   
     if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
@@ -294,7 +310,7 @@ res.json({ user: safeUser, token });
     }
   
     const timestamp = Math.floor(Date.now() / 1000);
-    const folder = 'jojopay/products';
+    const folder = 'jojopay/products/'+req.user.id;
     const toSign = `folder=${folder}&timestamp=${timestamp}`;
     const signature = crypto
       .createHash('sha1')
@@ -315,9 +331,12 @@ app.listen(PORT, () => {
   startCleanup();
 });
 
+const listingActive = `(p.seller_id IS NULL OR EXISTS (SELECT 1 FROM users vendor
+  WHERE vendor.id=p.seller_id AND vendor.jp_access='active' AND vendor.role IN ('admin','seller')))`;
+
 app.get('/api/products', async (req, res) => {
   const { q, category, sort } = req.query;
-  const conditions = [];
+  const conditions = [listingActive];
   const params = [];
 
   if (q) {
@@ -366,7 +385,7 @@ app.get('/api/products', async (req, res) => {
                 p.stock, c.name AS category
            FROM products p
            JOIN categories c ON c.id = p.category_id
-          WHERE p.id = $1`,
+          WHERE p.id = $1 AND ${listingActive}`,
         [id]
       );
       if (rows.length === 0) {
@@ -400,8 +419,8 @@ app.get('/api/products', async (req, res) => {
     try {
       const passwordHash = await bcrypt.hash(password, 10);
       const { rows } = await query(
-        `INSERT INTO users (full_name, email, phone, password_hash)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO users (full_name, email, phone, password_hash, role, jp_access)
+         VALUES ($1, $2, $3, $4, 'buyer','pending')
          RETURNING id, full_name, email, phone, role`,
         [fullName, email.toLowerCase(), phone, passwordHash]
       );

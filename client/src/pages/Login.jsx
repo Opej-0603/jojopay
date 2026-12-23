@@ -57,7 +57,8 @@ function LoginForm() {
         const fromOrders = location.state?.fromOrders === true;
         const payment = location.state?.payment;
         if (payment) return navigate('/payment/callback?reference=' + encodeURIComponent(payment), { replace: true });
-        navigate(fromCart ? '/checkout' : fromOrders ? '/orders' : '/', { replace: fromCart || fromOrders });
+        const home = data.user.role==='admin' ? '/admin' : data.user.role==='seller' ? '/seller' : '/';
+        navigate(fromCart ? '/checkout' : fromOrders ? '/orders' : home, { replace: fromCart || fromOrders });
       }
     } catch {
       setError('Could not reach the server.');
@@ -72,7 +73,7 @@ function LoginForm() {
       Password updated. Log in with your new password.
     </div>}
     {justRegistered && <div role="status" className="alert alert-success">
-      Account created. Log in to start shopping.
+      Registration received. You can log in once the store owner approves your account.
     </div>}
     {error && <div className="alert alert-danger" role="alert">{error}</div>}
     <form onSubmit={handleSubmit} aria-busy={loading}>

@@ -33,9 +33,10 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
       <Link to="/cart" aria-live="polite">Cart ({count})</Link>
       <details><summary>Account</summary><div>
         {user ? <>
-          <Link to="/profile">Profile</Link>
+          <Link to="/profile">Profile</Link><Link to="/spending">My spending</Link>
           <Link to="/notifications">Notifications</Link><Link to="/support">Help centre</Link>
-          {['admin','seller'].includes(user.role) && <Link to="/admin">Manage</Link>}
+          {user.role==='admin' && <Link to="/admin">Owner dashboard</Link>}
+          {['admin','seller'].includes(user.role) && <Link to="/seller">My store</Link>}
           <button onClick={logout}>Logout</button>
         </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
       </div></details>

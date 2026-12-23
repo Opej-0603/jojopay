@@ -78,25 +78,60 @@ function Fulfill({rows,reload}) {
 function People({rows,sellers,reload}) {
   const {send,busy,feedback}=useAction(reload);
   const [term,setTerm]=useState('');
-  function decide(r,status) {
-    if(window.confirm((status==='Approved'?'Approve ':'Decline ')+r.store+' for '+r.email+'?'))
-      send('admin/applications/'+r.id,{status});
-  }
-  const visible=rows.filter(r=>(sellers?r.role==='seller'||r.store:r.role==='buyer') &&
+  const [selected,setSelected]=useState(null);
+  const [filter,setFilter]=useState('');
+  const buyerCount=rows.filter(r=>r.role==='buyer').length;
+  const review=r=>r.status==='Review' && r.role==='buyer';
+  const visible=rows.filter(r=>(sellers?r.role==='seller'||review(r):r.role==='buyer') &&
+    (!filter || (filter==='review'?review(r):r.access===filter)) &&
     [r.full_name,r.email,r.store].join(' ').toLowerCase().includes(term.trim().toLowerCase()));
-  return <section>
-    <div className="manage-tools"><Link to="/admin?tab=customers">Customers</Link>
-      <Link to="/admin?tab=sellers">Sellers</Link>
-      <input type="search" placeholder="Search name, email or store" aria-label="Search accounts" value={term} onChange={e=>setTerm(e.target.value)}/>
-    </div>
-    {feedback}
-    <Table head={['Name','Email','Role','Orders','Status']} rows={visible.map(r=>[
-      <>{r.full_name}<br/><small>{r.store}</small></>,r.email,r.role,r.orders,
-      sellers && r.status==='Review'? <div><button disabled={busy} onClick={()=>decide(r,'Approved')}>Approve</button>
-        {' · '}<button disabled={busy} onClick={()=>decide(r,'Declined')}>Decline</button></div> :
-        <span className="manage-tag">{r.status || (r.role==='seller'?'Approved':'Registered')}</span>
-    ])}/>
-  </section>;
+  const person=visible.find(r=>r.id===selected);
+  function control(action,label) {
+    return <button key={action} className="btn btn-outline-success" disabled={busy} onClick={()=>{
+      if(!window.confirm(label+' for '+person.email+'?')) return;
+      if(action==='Approved' || action==='Declined')
+        send('admin/applications/'+person.id,{status:action});
+      else send('admin/people/'+person.id,{action},'PATCH');
+    }}>{label}</button>;
+  }
+  return <>
+    <Stats values={{Buyers:buyerCount,Sellers:rows.length-buyerCount,
+      'Awaiting approval':rows.filter(r=>r.access==='pending').length,
+      'Seller requests':rows.filter(review).length}}/>
+    <section>
+      <div className="manage-tools">
+        <Link to="/admin?tab=customers">Buyers</Link><Link to="/admin?tab=sellers">Sellers</Link>
+        <input type="search" placeholder="Name, email or store" aria-label="Search accounts" value={term} onChange={e=>setTerm(e.target.value)}/>
+        <select aria-label="Account status" value={filter} onChange={e=>setFilter(e.target.value)}>
+          <option value="">All accounts</option><option value="active">Active</option>
+          <option value="pending">Pending</option><option value="suspended">Suspended</option>
+          <option value="review">Seller requests</option>
+        </select>
+      </div>
+      {feedback}
+      {person && <article className="person-view">
+        <div className="manage-row"><h2>{person.full_name}</h2><button onClick={()=>setSelected(null)}>Close</button></div>
+        <p>{person.email} · {person.phone} · Joined {time(person.created_at)}</p>
+        <p>{person.role==='seller'?'Seller':'Buyer'} · {person.access} · {person.purchases} purchases · {person.sales} sales</p>
+        {person.store && <p>Store · {person.store} ({person.status})</p>}
+        <div>
+          {person.access==='pending' ? [control('approve','Approve buyer'),control('decline','Decline access')] :
+           person.access==='suspended' ? control('reactivate','Reactivate account') : <>
+            {person.role==='seller'?control('revoke','Remove selling access'):
+              review(person)?[control('Approved','Approve seller'),control('Declined','Decline seller')]:
+              control('grant','Grant selling access')}
+            {control('suspend','Suspend account')}
+          </>}
+        </div>
+        {person.role==='seller' && <small>Suspending a seller or removing selling access hides their listings.</small>}
+      </article>}
+      <Table head={['Account','Name','Role','Orders','Status','Email']} rows={visible.map(r=>[
+        <button onClick={()=>{setSelected(r.id);window.scrollTo(0,0);}}>Manage</button>,
+        <>{r.full_name}<br/><small>{r.store}</small></>,r.role,r.role==='seller'?r.sales:r.purchases,
+        <span className="manage-tag" data-tone={r.access==='active'?'':'warm'}>{r.access}{review(r)?' · seller request':''}</span>,r.email
+      ])}/>
+    </section>
+  </>;
 }
 
 function Promotions({rows,categories,reload}) {
@@ -217,7 +252,7 @@ export function About() {
       <article><h2>Returns &amp; refunds</h2><p>Open your order to request a return when eligible. Include the reason and keep your order number. Support can help you follow up on a refund.</p><Link to="/orders">My orders →</Link></article>
     </div>
     <article><h2>Sell on JojoPay</h2>
-      {!user?<Link to="/login">Log in to apply →</Link>:['seller','admin'].includes(user.role)?<Link to="/admin">Open dashboard →</Link>:
+      {!user?<Link to="/login">Log in to apply →</Link>:['seller','admin'].includes(user.role)?<Link to={user.role==='admin'?'/admin':'/seller'}>Open dashboard →</Link>:
         sent?<p role="status">Application submitted. Check your notifications for a decision.</p>:
         <form className="market-form" onSubmit={e=>{e.preventDefault();send('applications',{store:e.currentTarget.store.value});}}>
           <label>Store name<input name="store" required maxLength="100" className="form-control"/></label>

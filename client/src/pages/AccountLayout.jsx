@@ -10,7 +10,10 @@ export default function AccountLayout({ title, subtitle, children }) {
   const { pathname, search } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname, search]);
   const links = [
-    ['/orders', 'Orders'], ['/profile', 'Profile'], ['/addresses', 'Addresses'],
+    ['/orders', 'Orders'], ['/spending','My spending'],
+    ...(user?.role==='admin' ? [['/admin','Owner dashboard']] : []),
+    ...(['seller','admin'].includes(user?.role) ? [['/seller','My store']] : []),
+     ['/profile', 'Profile'], ['/addresses', 'Addresses'],
     ['/security', 'Security'], ['/notifications','Notifications'], ['/support','Support'], ['/?browse=1&view=saved', 'Wishlist'],
     ...(user?.role === 'admin' ? [['/order-requests', 'Request inbox']] : []),
     ['/?browse=1', 'Continue shopping'],

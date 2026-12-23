@@ -1,3 +1,4 @@
+import Spending from './pages/Spending.jsx';
 import { About } from "./pages/Market.jsx";
 import HelpPages from './pages/HelpPages.jsx';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
@@ -20,7 +21,7 @@ function App() {
   return (
     <>
       {!['/', '/cart', '/login', '/register', '/orders', '/checkout', '/payment/callback',
-        '/about', '/notifications', '/support', '/admin', '/profile', '/security', '/addresses', '/order-requests'].includes(pathname) && !pathname.startsWith("/products/") && <header className="jp-header py-3">
+        '/spending', '/seller', '/about', '/notifications', '/support', '/admin', '/profile', '/security', '/addresses', '/order-requests'].includes(pathname) && !pathname.startsWith("/products/") && <header className="jp-header py-3">
         <div className="container d-flex justify-content-between align-items-center">
           <Link to="/" className="fw-bold fs-4 text-white text-decoration-none">JojoPay</Link>
           
@@ -32,7 +33,7 @@ function App() {
    <Link to="/orders" className="text-white">My orders</Link>
    <Link to="/profile" className="text-white">Profile</Link>
     {['admin', 'seller'].includes(user.role) && (
-  <Link to="/admin" className="text-white">Manage</Link>
+  <Link to={user.role==='admin'?'/admin':'/seller'} className="text-white">Manage</Link>
 )}
       <span className="text-white">Hi, {user.full_name.split(' ')[0]}</span>
       <button className="btn btn-sm btn-outline-light" onClick={logout}>
@@ -61,6 +62,8 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/notifications" element={<HelpPages />} />
         <Route path="/support" element={<HelpPages support />} />
+        <Route path="/spending" element={<Spending />} />
+        <Route path="/seller" element={<Admin personal />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/addresses" element={<AccountPages page="addresses" />} />
         <Route path="/security" element={<AccountPages page="security" />} />

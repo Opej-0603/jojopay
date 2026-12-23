@@ -121,13 +121,14 @@ function Overview({ products, orders }) {
   </>;
 }
 
-function Inventory({ products, reload }) {
+function Inventory({ products, reload, scope }) {
+  const url=page=>'/'+scope+'?tab='+page;
   const [term,setTerm] = useState('');
   const [error,setError] = useState('');
   const rows = products.filter(p=>(p.name+' '+p.category+' '+(p.brand||'')).toLowerCase().includes(term.trim().toLowerCase()));
   async function remove(p) {
     if (!window.confirm('Delete '+p.name+' from the catalogue?')) return;
-    try { await accountApi('admin/products/'+p.id,{method:'DELETE'}); reload(); }
+    try { await accountApi(scope+'/products/'+p.id,{method:'DELETE'}); reload(); }
     catch (err) { setError(err.message); }
   }
   return <section>
@@ -147,7 +148,9 @@ function Inventory({ products, reload }) {
   </section>;
 }
 
-function Console({ admin }) {
+function Console({ admin, user }) {
+  const scope=admin?'admin':'seller';
+  const url=page=>'/'+scope+'?tab='+page;
   const [params] = useSearchParams();
   const [data,setData] = useState(null);
   const [error,setError] = useState('');
@@ -168,7 +171,7 @@ function Console({ admin }) {
       sellers:'admin/people',promotions:'admin/promotions',analytics:'admin/sales',
       seller:'seller/sales',sales:'seller/sales',payouts:'seller/sales'};
     Promise.all([
-      ['seller','overview','products','inventory','edit'].includes(tab)?get('admin/products'):[],
+      ['seller','overview','products','inventory','edit'].includes(tab)?get(scope+'/products'):[],
       ['edit','promotions'].includes(tab)?get('categories'):[],
       ['overview','orders'].includes(tab)?get('admin/orders'):[],
       paths[tab]?get(paths[tab]):null,
@@ -176,17 +179,18 @@ function Console({ admin }) {
       if (!controller.signal.aborted) setData({products,categories,orders,extra,tab,id});
     }).catch(err=>{if(!controller.signal.aborted)setError(err.message);});
     return ()=>controller.abort();
-  },[tab,version,id]);
+  },[tab,version,id,scope]);
   const product = data?.products.find(p=>String(p.id)===id);
   return <div className="jp-manage">
     <aside>
       <Link to="/"><img src="/shop/logo.png" alt="JojoPay" /></Link>
-      <small>MANAGEMENT</small>
+      <small>{admin?'STORE OWNER':'MY STORE'}<br/>{user.full_name}</small>
       <nav>
         {Object.entries({overview:'Overview',seller:'Overview',orders:'Orders',sales:'Orders',products:'Products',inventory:'Inventory',customers:'Customers',sellers:'Sellers',promotions:'Promotions',analytics:'Analytics',payouts:'Payouts',support:'Support'}).map(([key,name])=>
           allowed.includes(key) && <Link key={key} aria-current={tab===key || (tab==='fulfill' && key==='orders') || (tab==='edit' && key==='products')?'page':undefined} to={url(key)}>{name}</Link>)}
         {admin && <Link to="/order-requests">Returns</Link>}
-        <Link to="/profile">Settings</Link><Link to="/">Storefront</Link>
+                {admin ? <Link to="/seller">My store →</Link> : user.role==='admin' && <Link to="/admin">Owner dashboard →</Link>}
+        <Link to="/profile">My profile</Link><Link to="/">Storefront</Link>
       </nav>
     </aside>
     <main>
@@ -198,15 +202,16 @@ function Console({ admin }) {
        tab==='orders'? <OrderList rows={data.orders} reload={reload} /> :
        tab==='support'? <section><Tickets admin /></section> :
        tab==='edit'? id && !product ? <p>Product unavailable.</p> :
-         <ProductEditor key={id || 'new'} product={product} categories={data.categories} /> :
-       <Inventory key={tab} products={data.products.filter(p=>tab!=='inventory'||p.stock<=5)} reload={reload} />}
+         <ProductEditor scope={scope} key={id || 'new'} product={product} categories={data.categories} /> :
+       <Inventory scope={scope} key={tab} products={data.products.filter(p=>tab!=='inventory'||p.stock<=5)} reload={reload} />}
     </main>
   </div>;
 }
 
-export default function Admin() {
+export default function Admin({ personal=false }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
   if (!['admin','seller'].includes(user.role)) return <Navigate to="/" replace />;
-  return <Console key={user.id+user.role} admin={user.role==='admin'} />;
+  if (!personal && user.role!=='admin') return <Navigate to="/seller" replace />;
+  return <Console key={user.id+user.role+personal} admin={!personal} user={user} />;
 }

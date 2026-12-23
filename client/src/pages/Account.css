@@ -36,3 +36,21 @@
   .jp-invoice { color:black }
   .order-detail .account-actions { display:none }
 }
+.spend-tools { display:flex; flex-wrap:wrap; gap:10px }
+.spend-tools :is(input,select) { min-width:0; max-width:100%; padding:9px 12px; border:1px solid var(--jp-border); background:white; border-radius:9px; color:inherit }
+.spend-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:22px 0 }
+.spend-totals div { background:#faeed5; padding:18px; border-radius:14px }
+.spend-totals div:first-child { background:var(--jp-forest); color:white }
+.spend-totals div:last-child { background:#e5efe0 }
+.spend-totals strong { display:block; font-size:clamp(20px,2vw,30px); letter-spacing:-.04em }
+.spend-bar { display:grid; grid-template-columns:106px 1fr auto; align-items:center; gap:12px; margin:16px 0 }
+.spend-bar span:nth-child(2) { background:#edf3ea; border-radius:12px }
+.spend-bar i { display:block; background:var(--jp-green); height:12px; border-radius:12px }
+.jp-shop .spending a.jp-btn { color:white }
+@media(max-width:720px) {
+  .spend-totals { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .spend-totals div { padding:12px }
+  .spend-totals div:first-child { grid-column:1/-1 }
+  .spend-bar { grid-template-columns:1fr auto; gap:4px }
+  .spend-bar span:nth-child(2) { grid-area:2/1/3/3 }
+}
