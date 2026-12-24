@@ -6,7 +6,7 @@ import { useCart } from '../context/CartContext.jsx';
 import './Home.css';
 
 export default function ShopFrame({ children, categoryLink = '/?browse=1#filters', initialText = '', onSearch }) {
-  const {monitor}=useNotices();
+  const {monitor,operator}=useNotices();
   const { user, logout } = useAuth();
   const { count } = useCart();
   const navigate = useNavigate();
@@ -36,7 +36,7 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
       {user && <NoticeBell/>}
       <details><summary>Account</summary><div>
         {user ? <>
-          <Link to="/profile">Profile</Link><Link to="/spending">My spending</Link>
+          <Link to="/disputes">Disputes</Link>{(operator||user.role==='admin')&&<Link to="/operations">Operations</Link>}<Link to="/messages">Messages</Link><Link to="/profile">Profile</Link><Link to="/spending">My spending</Link>
           <Link to="/notifications"><NoticeLabel/></Link>{monitor && <Link to="/monitor">Store monitor</Link>}<Link to="/support">Help centre</Link>
           {user.role==='admin' && <Link to="/admin">Owner dashboard</Link>}
           {['admin','seller'].includes(user.role) && <Link to="/seller">My store</Link>}
@@ -47,6 +47,6 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
     {children}
     <footer>JojoPay · <Link to="/about">About</Link> · <a href={categoryLink} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();
-      }}>Categories</a> · <Link to="/cart">Cart</Link> · <Link to="/support">Help centre</Link></footer>
+      }}>Categories</a> · <Link to="/?compare=1">Compare</Link> · <Link to="/cart">Cart</Link> · <Link to="/support">Help centre</Link></footer>
   </div>;
 }

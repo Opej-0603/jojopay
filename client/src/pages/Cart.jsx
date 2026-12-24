@@ -13,11 +13,11 @@ function CartRow({ item }) {
   const { updateQuantity, removeItem } = useCart();
   const { id, name, price, quantity, stock } = item;
   return <article className="cart-row">
-    <Link className="cart-photo" to={`/products/${id}`} aria-label={'View ' + name}>
+    <Link className="cart-photo" to={`/products/${item.productId??id}`} aria-label={'View ' + name}>
       <ProductImage product={item} />
     </Link>
     <div className="cart-info">
-      <Link to={`/products/${id}`}>{name}</Link>
+      <Link to={`/products/${item.productId??id}`}>{name}</Link>
       <strong>{money(price)}{quantity > 1 && ' each'}</strong>
       <button aria-label={'Remove ' + name} onClick={() => removeItem(id)}>Remove</button>
     </div>

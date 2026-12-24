@@ -107,7 +107,7 @@ function Delivery({ user, items, total }) {
         const response = await fetch(API + '/api/orders', {
           method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            items: items.map(({ id, quantity }) => ({ id, quantity })),
+            items: items.map(({ id, productId, option, price, quantity }) => ({ id:productId??id, option, price, quantity })),
             shippingAddress, contactPhone, coupon:deal?.code, percent:deal?.percent || 0,
           }),
         });

@@ -153,7 +153,7 @@ function Inventory({ products, reload, scope }) {
 }
 
 function Console({ admin, user }) {
-  const {monitor}=useNotices();
+  const {monitor,operator}=useNotices();
   const scope=admin?'admin':'seller';
   const url=page=>'/'+scope+'?tab='+page;
   const [params] = useSearchParams();
@@ -162,7 +162,7 @@ function Console({ admin, user }) {
   const [version,setVersion] = useState(0);
   const requested = params.get('tab');
   const allowed = admin ? Object.keys(pages).filter(k=>!['seller','sales','payouts'].includes(k)) :
-    ['seller','products','inventory','edit','photos','sales','payouts'];
+    ['seller','products','inventory','edit','photos','sales','payouts','analytics'];
   const tab = allowed.includes(requested) ? requested : admin?'overview':allowed[0];
   const id = params.get('id');
   const reload = () => setVersion(v=>v+1);
@@ -173,7 +173,7 @@ function Console({ admin, user }) {
     setData(null);
     window.scrollTo(0,0);
     const paths={admins:'admin/people',fulfill:'admin/orders/'+encodeURIComponent(id || ''),customers:'admin/people',
-      sellers:'admin/people',promotions:'admin/promotions',analytics:'admin/sales',
+      sellers:'admin/people',promotions:'admin/promotions',analytics:scope+'/sales',
       seller:'seller/sales',sales:'seller/sales',payouts:'seller/sales'};
     Promise.all([
       ['seller','overview','products','inventory','edit','photos'].includes(tab)?get(scope+'/products'):[],
@@ -193,7 +193,7 @@ function Console({ admin, user }) {
       <nav>
         {Object.entries({overview:'Overview',seller:'Overview',orders:'Orders',sales:'Orders',products:'Products',inventory:'Inventory',customers:'Customers',sellers:'Sellers',promotions:'Promotions',analytics:'Analytics',payouts:'Payouts',support:'Support',admins:'Admins'}).map(([key,name])=>
           allowed.includes(key) && <Link key={key} aria-current={tab===key || (tab==='fulfill' && key==='orders') || (['edit','photos'].includes(tab) && key==='products')?'page':undefined} to={url(key)}>{name}</Link>)}
-        <Link to="/notifications"><NoticeLabel/></Link>
+        {(admin||operator)&&<Link to="/operations">Operations</Link>}<Link to="/disputes">Disputes</Link><Link to="/studio">Seller tools</Link><Link to="/messages">Messages</Link><Link to="/notifications"><NoticeLabel/></Link>
         {monitor && <Link to="/monitor">Store monitor</Link>}
         {admin && <Link to="/order-requests">Returns</Link>}
                 {admin ? <Link to="/seller">My store →</Link> : user.role==='admin' && <Link to="/admin">Owner dashboard →</Link>}

@@ -28,14 +28,14 @@ export function CartProvider({ children }) {
       if (found) {
         return prev.map((i) =>
           i.id === product.id
-            ? { ...i, stock: product.stock, quantity: Math.min(i.quantity + quantity, product.stock) }
+            ? { ...i, price:Number(product.price), stock: product.stock, quantity: Math.min(i.quantity + quantity, product.stock) }
             : i
         );
       }
       return [
         ...prev,
         {
-          id: product.id,
+          id: product.id, productId: product.productId, option: product.option, image_url:product.image_url,
           name: product.name,
           price: Number(product.price),
           stock: product.stock,

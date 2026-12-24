@@ -8,6 +8,7 @@ import Cart from './Cart.jsx';
 import Browse from './Browse.jsx';
 
 import Card, { discounted } from './ProductCard.jsx';
+import {Discover} from './Hub'
 import Wishlist from './Wishlist.jsx';
 
 async function list(path, signal) {
@@ -126,7 +127,7 @@ function Shop({ user, search, id, cart }) {
   return <ShopFrame initialText={filters.q}
     categoryLink={cart || id || wishlist ? undefined : browsing ? '#filters' : '#categories'}
     onSearch={q => browse({ ...filters, view: '', q })}>
-    {cart ? <Cart /> : id ? <ProductDetail id={id} products={items} categories={categories}
+    {params.has('compare') ? <Discover compare products={items} user={user}/> : cart ? <Cart /> : id ? <ProductDetail id={id} products={items} categories={categories}
       saved={saved} toggle={toggle} renderCard={p =>
         <Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={() => toggle(p.id)} />} />
       : wishlist ? <Wishlist products={items} saved={saved} toggle={toggle}
@@ -166,6 +167,7 @@ function Shop({ user, search, id, cart }) {
         </div>
         {renderGrid(6)}
       </section>
+      <Discover products={items} user={user} card={p=><Card key={p.id} product={p} saved={saved.includes(p.id)} toggle={()=>toggle(p.id)}/>}/>
     </main>}
   </ShopFrame>;
 }

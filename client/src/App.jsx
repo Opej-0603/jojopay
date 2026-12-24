@@ -1,3 +1,6 @@
+import {Operations,Disputes} from './pages/Operations'
+import {Studio,Store} from './pages/Studio'
+import {Messages} from './pages/Hub'
 import { NoticeCenter } from './pages/NoticeCenter.jsx';
 import Monitor from './pages/Monitor.jsx';
 import Spending from './pages/Spending.jsx';
@@ -53,6 +56,11 @@ function App() {
         </div>
       </header>}
       <Routes>
+        <Route path="/operations" element={<Operations/>}/>
+        <Route path="/disputes" element={<Disputes/>}/>
+        <Route path="/studio" element={<Studio/>}/>
+        <Route path="/store/:slug" element={<Store/>}/>
+        <Route path="/messages" element={<Messages/>}/>
         <Route path="/" element={<Home />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />

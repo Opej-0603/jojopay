@@ -67,10 +67,11 @@ export default function ProductEditor({ product, categories, scope, photosOnly=f
       </select></label>
       <label>Description<textarea name="description" rows="3" defaultValue={product?.description || ''} /></label>
       <div className="manage-tools">
-        <label>Price (₦)<input type="number" name="price" min="0" step="0.01" required defaultValue={product?.price} /></label>
+        <label>Price (₦)<input type="number" name="price" readOnly={!!product?.options?.length} min="0" step="0.01" required defaultValue={product?.price} /></label>
         <label>Old price (₦)<input type="number" name="oldPrice" min="0" step="0.01" defaultValue={product?.oldPrice || ''} /></label>
       </div>
-      <label>Stock<input type="number" name="stock" min="0" step="1" required defaultValue={product?.stock} /></label>
+      <label>Stock<input type="number" name="stock" readOnly={!!product?.options?.length} min="0" step="1" required defaultValue={product?.stock} /></label>
+      {!!product?.options?.length&&<p>Stock and starting price come from the seller’s options. <Link to="/studio">Seller tools</Link></p>}
       <label>Variation<input name="variation" maxLength={120} placeholder="Colour or size" defaultValue={product?.variation || ''} /></label>
       <div className="manage-tools"><button disabled={!!busy} className="btn jp-btn">{busy || 'Save product'}</button>
         <Link to={back}>Cancel</Link></div>

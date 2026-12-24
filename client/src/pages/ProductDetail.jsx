@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
 import { API } from '../api.js';
+import {BuyerTools} from './Hub'
 import ProductImage from './ProductImage.jsx';
 import './ProductDetail.css';
 
@@ -23,6 +24,7 @@ function Reviews({ reviews }) {
 export default function ProductDetail({ id, products, categories, saved, toggle, renderCard }) {
   const { items, addItem } = useCart();
   const [product, setProduct] = useState(null);
+  const [choice,choose]=useState('');
   const [photo, setPhoto] = useState(0);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -52,8 +54,10 @@ export default function ProductDetail({ id, products, categories, saved, toggle,
       <Link to="/?browse=1">Back to products</Link></> : <p role="status">Loading product…</p>}
   </main>;
 
-  const p = product;
-  const inCart = items.find(item => item.id === p.id)?.quantity || 0;
+  const option=product.options?.find(o=>o.label===choice)||product.options?.find(o=>o.stock)||product.options?.[0];
+  const p = {...product,...option};
+  const cartId=option?p.id+':'+option.label:p.id;
+  const inCart = items.find(item => item.id === cartId)?.quantity || 0;
   const available = Math.max(0, Number(p.stock) - inCart);
   const amount = Math.min(quantity, available);
   const savings = Number(p.old_price) - Number(p.price);
@@ -65,7 +69,7 @@ export default function ProductDetail({ id, products, categories, saved, toggle,
 
   function add() {
     if (!amount) return;
-    addItem(p, amount);
+    addItem({...p,id:cartId,productId:p.id,option:option?.label,name:option?p.name+' · '+option.label:p.name}, amount);
     setMessage(amount + (amount === 1 ? ' item' : ' items') + ' added to cart.');
     setQuantity(1);
   }
@@ -86,11 +90,13 @@ export default function ProductDetail({ id, products, categories, saved, toggle,
       <div className="pd-info">
         <span className="pd-stock">{p.stock > 0 ? p.stock + ' in stock' : 'Out of stock'}</span>
         <h1>{p.name}</h1>
+        {p.shop&&<Link to={'/store/'+p.shop}>Visit seller’s store →</Link>}
         {p.brand && <p>{p.brand}</p>}
         <strong className="pd-price">{naira(p.price)}</strong>
         {savings > 0 && <div className="pd-saving"><del>{naira(p.old_price)}</del> Save {naira(savings)}</div>}
         {p.variation && <p>{p.variation}</p>}
         <p>{p.description}</p>
+        {option&&<label>Choose option <select className="form-select" value={option.label} onChange={e=>{choose(e.target.value);setQuantity(1);setMessage('')}}>{p.options.map(o=><option key={o.label} value={o.label}>{o.label} · {naira(o.price)} · {o.stock} left</option>)}</select></label>}
         <div className="pd-qty">
           Quantity
           <button disabled={amount <= 1} aria-label="Decrease quantity" onClick={() => setQuantity(amount - 1)}>−</button>
@@ -105,6 +111,7 @@ export default function ProductDetail({ id, products, categories, saved, toggle,
             {liked ? '♥ Saved' : '♡ Wishlist'}
           </button>
         </div>
+        <BuyerTools product={p} option={option?.label||''} refresh={()=>setRetry(n=>n+1)}/>
         <div className="pd-feedback"><span role="status">{message}</span> <Link to="/cart">View cart →</Link></div>
       </div>
     </div>

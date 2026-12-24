@@ -13,7 +13,7 @@ export async function prepareMonitor(query) {
 export function monitorRoutes(endpoint,query) {
   endpoint('get','notifications/summary',async(req,res)=>{
     const {rows}=await query(`SELECT count(*)::int AS unread,max(id) AS latest,
-      EXISTS(SELECT 1 FROM jojopay_private.store_team WHERE monitor_id=$1) AS monitor
+      EXISTS(SELECT 1 FROM jojopay_private.store_team WHERE monitor_id=$1) AS monitor, EXISTS(SELECT FROM jojopay_private.authority WHERE uid=$1 AND cardinality(scopes)>0) AS operator
       FROM jojopay_private.notifications WHERE user_id=$1 AND read_at IS NULL`,[req.user.id]);
     res.json(rows[0]);
   });

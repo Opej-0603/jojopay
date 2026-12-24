@@ -21,7 +21,7 @@ export function marketRoutes(endpoint, query) {
   });
   endpoint('get','admin/orders/:id',async (req,res)=>{
     const {rows}=await query(`SELECT o.id,o.status,o.total,o.shipping_address,o.tracking_reference,o.delivery_note,
-      u.full_name,p.name,i.quantity,i.unit_price FROM orders o JOIN users u ON o.user_id=u.id
+      u.full_name,concat_ws(' · ',p.name,i.option_name) AS name,i.quantity,i.unit_price FROM orders o JOIN users u ON o.user_id=u.id
       JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id WHERE o.id=$1 ORDER BY i.id`,[req.params.id]);
     if (!rows.length) return invalid(res,'Order unavailable.');
     res.json(rows);
@@ -76,7 +76,7 @@ export function marketRoutes(endpoint, query) {
   for(const role of ['admin','seller']) {
     endpoint('get',role+'/sales',async(req,res)=>{
       const seller=role==='seller'?req.user.id:null;
-      const lines=(await query(`SELECT o.id,o.created_at,o.status,p.name,p.id AS product,i.quantity,i.unit_price
+      const lines=(await query(`SELECT o.id,o.created_at,o.status,concat_ws(' · ',p.name,i.option_name) AS name,p.id AS product,i.quantity,i.unit_price,i.commission
         FROM orders o JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id
         WHERE ($1::int IS NULL OR p.seller_id=$1) ORDER BY o.created_at DESC,i.id`,[seller])).rows;
       const payouts=seller?(await query(`SELECT reference,amount,commission,paid_at,created_at FROM jojopay_private.payouts

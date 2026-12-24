@@ -17,10 +17,11 @@ export default function Card({ product: p, saved, toggle }) {
     </Link>
     <button className="jp-heart" aria-label={saved ? 'Remove ' + p.name + ' from wishlist' : 'Save ' + p.name} aria-pressed={saved}
       onClick={toggle}>{saved ? '♥' : '♡'}</button>
-    <strong>{money(p.price)}</strong>
+    <strong>{p.options?.length?'From ':''}{money(p.price)}</strong>
+    {p.rating&&<small>★ {Number(p.rating)} / 5</small>}
     {discounted(p) && <del>{money(p.old_price)}</del>}
-    <button className="btn jp-btn" disabled={p.stock <= 0 || full} onClick={() => addItem(p)}>
+    {p.options?.length ? <Link className="btn jp-btn" to={'/products/'+p.id}>Choose options</Link> : <button className="btn jp-btn" disabled={p.stock <= 0 || full} onClick={() => addItem(p)}>
       {p.stock <= 0 ? 'Sold out' : full ? 'All stock in cart' : 'Add to cart'}
-    </button>
+    </button>}
   </article>;
 }

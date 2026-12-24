@@ -184,14 +184,14 @@ function Sales({data,tab}) {
   const revenue=sum(paid,amount);
   const pending=sum(payouts.filter(r=>!r.paid_at),r=>Math.round(r.amount*100));
   const sent=sum(payouts.filter(r=>r.paid_at),r=>Math.round(r.amount*100));
-  const fees=sum(payouts,r=>Math.round(r.commission*100));
+  const fees=sum(payouts,r=>Math.round(r.commission*100))+sum(paid,r=>Math.round(Number(r.commission||0)*100));
   const outstanding=revenue-sent-fees-pending;
   const orders=rows=><Table head={['Order','Product','Qty','Total','Status']} rows={rows.map(l=>[
     label(l.id),l.name,l.quantity,cash(amount(l)),l.status])}/>;
   if(tab==='payouts') return <>
     <Stats values={{'Gross sales':cash(revenue),'Recorded fees':cash(fees),'Paid out':cash(sent),'Pending':cash(pending)}}/>
     <section><h2>Payout history</h2>
-      <p>All time. Only recorded payouts appear here. Sales outside these records ({cash(outstanding)}) may include undelivered orders.</p>
+      <p>All time. Fees include order commissions and historical payout charges. See Seller tools for reserved withdrawals. Sales outside these records ({cash(outstanding)}) may include undelivered orders.</p>
       <Table head={['Reference','Recorded','Amount','Commission','Status']} rows={payouts.map(p=>[
         p.reference,time(p.paid_at || p.created_at),money(p.amount),money(p.commission),p.paid_at?'Paid':'Pending'])}/>
     </section>

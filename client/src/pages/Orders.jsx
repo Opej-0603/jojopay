@@ -29,8 +29,10 @@ function Summary({ order }) {
     <h3>Order summary · #JP-{order.id}</h3>
     <p>{dateOf(order)} · <Status value={order.status} /></p>
     {order.items?.length ? <ul>
-      {order.items.map((item, index) => <li key={item.productId ?? index}>
+      {order.items.map((item, index) => <li key={item.lineId ?? index}>
         <span>{item.name || 'Product'} × {item.quantity}</span>
+        {order.status==='delivered'&&<Link to={'/products/'+item.productId}>Review</Link>}
+        {!['cancelled','pending'].includes(order.status)&&<Link to={'/disputes?line='+item.lineId}>Dispute</Link>}
         <strong>{currency.format(item.unitPrice * item.quantity)}</strong>
       </li>)}
     </ul> : <p>Item details unavailable.</p>}

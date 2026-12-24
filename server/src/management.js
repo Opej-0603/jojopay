@@ -126,5 +126,6 @@ export function installManagement(app, { query, requireAuth, requireRole }) {
   });
   monitorRoutes(endpoint,query);
   marketRoutes(endpoint,query);
+  ready.prepare=prepare;
   return ready;
 }

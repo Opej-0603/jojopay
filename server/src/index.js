@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import {operations,auditExisting} from './operations.js';
+import {sellers} from './sellers.js';
+import {buyers,routes,reserve,migrate} from './buyers.js';
 import { prepareAccess } from './access.js';
 import { offer } from './market.js';
 import bcrypt from 'bcrypt';
@@ -18,8 +21,10 @@ import { installRecovery } from './recovery.js';
 const app = express();
 const PORT = process.env.PORT || 5000;
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+app.use('/api/studio/verification',express.json({limit:'3mb'}));
 app.use(express.json());
 
+app.use(auditExisting(query));
 await prepareAccess(query);
 installGoogle(app,{query,requireAuth});
 installRecovery(app, { query, getClient });
@@ -125,22 +130,11 @@ app.get('/api/health', async (req, res) => {
           throw err;
         }
   
-        const { rows } = await client.query(
-          `UPDATE products p SET stock = stock - $1
-            WHERE id = $2 AND stock >= $1 AND ${listingActive}
-        RETURNING id, price`,
-          [quantity, item.id]
-        );
-        if (rows.length === 0) {
-          const err = new Error('A product is unavailable or out of stock.');
-          err.status = 409;
-          throw err;
-        }
-  
-        const base = Math.round(Number(rows[0].price)*100);
+        const selection=await reserve(client,item,quantity,listingActive);
+        const base = Math.round(Number(selection.price)*100);
         const unit = Math.round(base*(100-(deal?.percent || 0))/100);
         total += unit * quantity;
-        lines.push({ productId: rows[0].id, quantity, unitPrice: unit/100 });
+        lines.push({ productId: selection.id, option: selection.label, quantity, unitPrice: unit/100 });
       }
   
       const orderResult = await client.query(
@@ -153,9 +147,9 @@ app.get('/api/health', async (req, res) => {
   
       for (const line of lines) {
         await client.query(
-          `INSERT INTO order_items (order_id, product_id, quantity, unit_price)
-           VALUES ($1, $2, $3, $4)`,
-          [order.id, line.productId, line.quantity, line.unitPrice]
+          `INSERT INTO order_items (order_id, product_id, quantity, unit_price, option_name)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [order.id, line.productId, line.quantity, line.unitPrice,line.option]
         );
       }
   
@@ -179,8 +173,8 @@ app.get('/api/health', async (req, res) => {
                 COALESCE(
                   json_agg(
                     json_build_object(
-                      'productId', p.id,
-                      'name', p.name,
+                      'productId', p.id, 'lineId', oi.id,
+                      'name', concat_ws(' · ',p.name,oi.option_name),
                       'quantity', oi.quantity,
                       'unitPrice', oi.unit_price
                     )
@@ -255,7 +249,7 @@ app.get('/api/health', async (req, res) => {
     try {
       const { rows } = await query(
         `SELECT p.id, p.name, p.brand, p.description, p.category_id AS "categoryId",
-                p.image_url, p.gallery, p.variation, p.price, p.old_price AS "oldPrice", p.stock, c.name AS category
+                p.image_url, p.gallery, p.variation,p.options, p.price, p.old_price AS "oldPrice", p.stock, c.name AS category
            FROM products p
            JOIN categories c ON c.id = p.category_id
           WHERE $1::text = 'admin' OR p.seller_id = $2
@@ -275,7 +269,7 @@ app.get('/api/health', async (req, res) => {
       const { rows } = await query(
         `UPDATE products
             SET name = $1, brand = $2, description = $3, category_id = $4,
-                price = $5, old_price = $6, stock = $7,
+                price = CASE WHEN options='[]' THEN $5 ELSE price END, old_price = $6, stock = CASE WHEN options='[]' THEN $7 ELSE stock END,
                 image_url = CASE WHEN $11::jsonb IS NULL THEN image_url ELSE $11::jsonb->>0 END,
                 gallery = COALESCE($11::jsonb,gallery), variation = $12
           WHERE id = $8 AND ($9 = 'admin' OR seller_id = $10)
@@ -347,14 +341,20 @@ app.get('/api/health', async (req, res) => {
     });
   });
 
+await managementReady.prepare();
+await migrate(getClient,['041_buyers','042_sellers','043_admin']);
+const route=routes(app,requireAuth,getClient);
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   startCleanup();
 });
 
-const listingActive = `(p.seller_id IS NULL OR EXISTS (SELECT 1 FROM users vendor
+const listingActive = `p.moderation='approved' AND (p.seller_id IS NULL OR EXISTS (SELECT 1 FROM users vendor
   WHERE vendor.id=p.seller_id AND vendor.jp_access='active' AND vendor.role IN ('admin','seller')))`;
 
+operations(route);
+buyers(route,listingActive);
+sellers(route,app,query,listingActive);
 app.get('/api/products', async (req, res) => {
   const { q, category, sort } = req.query;
   const conditions = [listingActive];
@@ -379,7 +379,8 @@ app.get('/api/products', async (req, res) => {
 
   try {
     const { rows } = await query(
-      `SELECT p.id, p.name, p.brand, p.image_url, p.price, p.old_price, p.stock,
+      `SELECT p.id, p.name, p.brand, p.image_url, p.price, p.old_price, p.stock,p.options,p.description,
+              (SELECT round(avg(rating),2) FROM jojopay_private.ratings WHERE pid=p.id) rating,
               c.name AS category
          FROM products p
          JOIN categories c ON c.id = p.category_id
@@ -403,7 +404,8 @@ app.get('/api/products', async (req, res) => {
       const { rows } = await query(
         `SELECT p.id, p.name, p.brand, p.description, p.image_url,
                 to_jsonb(p)->'gallery' AS gallery, to_jsonb(p)->>'variation' AS variation, p.price, p.old_price,
-                p.stock, c.name AS category
+                p.stock,p.options,p.seller_id,(SELECT slug FROM jojopay_private.shops WHERE uid=p.seller_id) shop,
+                (SELECT json_agg(json_build_object('rating',rating,'comment',comment,'author','Verified buyer')) FROM jojopay_private.ratings WHERE pid=p.id) reviews, c.name AS category
            FROM products p
            JOIN categories c ON c.id = p.category_id
           WHERE p.id = $1 AND ${listingActive}`,

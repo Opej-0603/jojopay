@@ -12,7 +12,11 @@ async function cancelUnpaidOrders() {
           RETURNING id
        )
        UPDATE products p
-          SET stock = p.stock + s.qty
+          SET stock = p.stock + s.qty,
+              options = coalesce((SELECT jsonb_agg(jsonb_set(v,'{stock}',to_jsonb(
+              (v->>'stock')::int + coalesce((SELECT sum(i.quantity) FROM order_items i
+                JOIN expired e ON e.id=i.order_id WHERE i.product_id=p.id AND i.option_name=v->>'label'),0))))
+                FROM jsonb_array_elements(p.options) v),'[]'::jsonb)
          FROM (
            SELECT oi.product_id, SUM(oi.quantity) AS qty
              FROM order_items oi
