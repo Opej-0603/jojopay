@@ -5,7 +5,7 @@ import {buyers,routes,reserve,migrate} from './buyers.js';
 import { prepareAccess } from './access.js';
 import { offer } from './market.js';
 import bcrypt from 'bcrypt';
-import crypto from 'node:crypto';
+import {installPhotos,signedUpload} from './productPhotos.js';
 import { installGoogle, startSession } from './google.js';
 import express from 'express';
 import { query, getClient } from './db.js';
@@ -217,7 +217,8 @@ app.get('/api/health', async (req, res) => {
     }, ...handlers);
   }
 
-  catalogue('post', 'products', managementReady, validateProduct, async (req, res) => {
+  const checkPhotos=installPhotos(app,catalogue,query);
+  catalogue('post', 'products', managementReady, validateProduct, checkPhotos, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     if (!name || !categoryId || price === undefined || stock === undefined) {
@@ -249,7 +250,7 @@ app.get('/api/health', async (req, res) => {
     try {
       const { rows } = await query(
         `SELECT p.id, p.name, p.brand, p.description, p.category_id AS "categoryId",
-                p.image_url, p.gallery, p.variation,p.options, p.price, p.old_price AS "oldPrice", p.stock, c.name AS category
+                p.moderation,p.moderation_note,p.image_url, p.gallery, p.variation,p.options, p.price, p.old_price AS "oldPrice", p.stock, c.name AS category
            FROM products p
            JOIN categories c ON c.id = p.category_id
           WHERE $1::text = 'admin' OR p.seller_id = $2
@@ -262,7 +263,7 @@ app.get('/api/health', async (req, res) => {
     }
   });
   
-  catalogue('put', 'products/:id', managementReady, validateProduct, async (req, res) => {
+  catalogue('put', 'products/:id', managementReady, validateProduct, checkPhotos, async (req, res) => {
     const { name, brand, description, categoryId, price, oldPrice, stock } = req.body;
   
     try {
@@ -287,9 +288,9 @@ app.get('/api/health', async (req, res) => {
     }
   });
   
-  catalogue('patch', 'products/:id/photos', managementReady, async (req,res) => {
+  catalogue('patch', 'products/:id/photos', managementReady, checkPhotos, async (req,res) => {
     const gallery=req.body?.gallery;
-    if(!validPhotos(gallery)) return res.status(400).json({message:'Choose up to six Cloudinary photos.'});
+    if(!validPhotos(gallery)) return res.status(400).json({message:'Choose up to six uploaded photos.'});
     try {
       const {rows}=await query(`UPDATE products SET gallery=$1::jsonb,image_url=$1::jsonb->>0
         WHERE id=$2 AND ($3='admin' OR seller_id=$4) RETURNING id,image_url,gallery`,
@@ -317,32 +318,15 @@ app.get('/api/health', async (req, res) => {
     }
   });
 
-  catalogue('post', 'upload-signature', (req, res) => {
-    const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
-  
-    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
-      return res.status(500).json({ message: 'Image uploads are not set up on the server.' });
-    }
-  
-    const timestamp = Math.floor(Date.now() / 1000);
-    const folder = 'jojopay/products/'+req.user.id;
-    const toSign = `folder=${folder}&timestamp=${timestamp}`;
-    const signature = crypto
-      .createHash('sha1')
-      .update(toSign + CLOUDINARY_API_SECRET)
-      .digest('hex');
-  
-    res.json({
-      signature,
-      timestamp,
-      folder,
-      apiKey: CLOUDINARY_API_KEY,
-      cloudName: CLOUDINARY_CLOUD_NAME,
-    });
+  // Keep older clients working during a rolling deployment.
+  catalogue('post', 'upload-signature', (req,res)=>{
+    const signed=signedUpload(req.user.id);
+    if(!signed)return res.status(503).json({message:'Refresh JojoPay to use the new photo uploader.'});
+    res.json(signed);
   });
 
 await managementReady.prepare();
-await migrate(getClient,['041_buyers','042_sellers','043_admin']);
+await migrate(getClient,['041_buyers','042_sellers','043_admin','044_product_photos']);
 const route=routes(app,requireAuth,getClient);
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

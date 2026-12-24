@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import './Home.css';
 
-export default function ShopFrame({ children, categoryLink = '/?browse=1#filters', initialText = '', onSearch }) {
+export function ShopNavbar({ categoryLink = '/?browse=1#filters', initialText = '', onSearch }) {
   const {monitor,operator}=useNotices();
   const { user, logout } = useAuth();
   const { count } = useCart();
@@ -17,8 +17,7 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
     else navigate('/?browse=1&q=' + encodeURIComponent(q));
   }
 
-  return <div className="jp-shop">
-    <header><nav>
+  return <header><nav>
       <Link to="/">
         <img src="/shop/logo.png" alt="JojoPay" />
       </Link>
@@ -34,16 +33,22 @@ export default function ShopFrame({ children, categoryLink = '/?browse=1#filters
       <button onClick={() => navigate('/?browse=1&view=saved')}>Wishlist</button>
       <Link to="/cart" aria-live="polite">Cart ({count})</Link>
       {user && <NoticeBell/>}
-      <details><summary>Account</summary><div>
+      <details key={location.pathname+location.search}><summary>Account</summary><div>
         {user ? <>
           <Link to="/disputes">Disputes</Link>{(operator||user.role==='admin')&&<Link to="/operations">Operations</Link>}<Link to="/messages">Messages</Link><Link to="/profile">Profile</Link><Link to="/spending">My spending</Link>
           <Link to="/notifications"><NoticeLabel/></Link>{monitor && <Link to="/monitor">Store monitor</Link>}<Link to="/support">Help centre</Link>
           {user.role==='admin' && <Link to="/admin">Owner dashboard</Link>}
-          {['admin','seller'].includes(user.role) && <Link to="/seller">My store</Link>}
+          {['admin','seller'].includes(user.role) && <><Link to="/seller">My store</Link><Link to="/studio">Seller tools</Link></>}
           <button onClick={logout}>Logout</button>
         </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
       </div></details>
-    </nav></header>
+    </nav></header>;
+}
+
+export default function ShopFrame({children,categoryLink='/?browse=1#filters',initialText,onSearch}) {
+  const browsing=categoryLink==='#filters';
+  return <div className="jp-shop">
+    <ShopNavbar {...{categoryLink,initialText,onSearch}}/>
     {children}
     <footer>JojoPay · <Link to="/about">About</Link> · <a href={categoryLink} onClick={() => {
         if (browsing) document.querySelector('.filter-toggle[aria-expanded="false"]')?.click();

@@ -1,3 +1,5 @@
+import {photoSrc} from './productPhotos.js';
+
 const samples = new Map([
   ['Sample Smartphone', 'phone'],
   ['Sample Sneakers', 'sneakers'],
@@ -10,7 +12,7 @@ const outlines = new Map([
 const parcel = 'M6 18l26-13 26 13v29L32 60 6 47z M6 18l26 13 26-13 M32 31v29 M19 12l26 13v10';
 
 export default function ProductImage({ product: p }) {
-  if (p.image_url) return <img src={p.image_url} alt={p.name} loading="lazy" />;
+  if (p.image_url) return <img src={photoSrc(p.image_url)} alt={p.name} loading="lazy" />;
   const image = samples.get(p.name);
   return image ? <img src={`/shop/${image}.jpeg`} alt={p.name} /> :
     <span className="jp-tile" aria-hidden="true">

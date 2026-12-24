@@ -144,7 +144,9 @@ function Inventory({ products, reload, scope }) {
       <tbody>{rows.map(p=><tr key={p.id}>
         <td><div className="manage-product"><ProductImage product={p} />{p.name}</div></td>
         <td>{p.category}</td><td>{money(p.price)}</td><td>{p.stock}</td>
-        <td><span className="manage-tag" data-tone={p.stock<=5?'warm':''}>{p.stock===0?'Sold out':p.stock<=5?'Low stock':'In stock'}</span></td>
+        <td><span className="manage-tag" data-tone={p.stock<=5?'warm':''}>{p.stock===0?'Sold out':p.stock<=5?'Low stock':'In stock'}</span>
+          <small className="d-block mt-1">{p.moderation==='pending'?'Saved · awaiting approval':p.moderation==='approved'?'Approved':p.moderation}</small>
+          {p.moderation_note&&<small>{p.moderation_note}</small>}</td>
         <td><Link className="photo-action" to={url('photos')+'&id='+p.id}>Photos</Link> <Link to={url('edit')+'&id='+p.id}>Edit</Link> <button onClick={()=>remove(p)}>Delete</button></td>
       </tr>)}</tbody>
     </table></div>

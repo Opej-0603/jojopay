@@ -1,3 +1,4 @@
+import {photoSrc} from './productPhotos.js';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Panel, money, request, Action, useLoad } from './Hub';
@@ -318,8 +319,8 @@ export function Operations() {
               {(p.gallery?.length ? p.gallery : [p.image_url])
                 .filter(Boolean)
                 .map((src) => (
-                  <a key={src} href={src} target="_blank" rel="noreferrer">
-                    <img width="90" src={src} alt="Listing" />
+                  <a key={src} href={photoSrc(src)} target="_blank" rel="noreferrer">
+                    <img width="90" src={photoSrc(src)} alt="Listing" />
                   </a>
                 ))}
               <p>{p.moderation_note}</p>

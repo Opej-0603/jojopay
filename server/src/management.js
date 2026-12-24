@@ -1,3 +1,4 @@
+import {localPhoto,cloudPhoto} from './productPhotos.js';
 import { monitorRoutes, prepareMonitor } from './monitor.js';
 import { marketRoutes } from './market.js';
 import { readFileSync } from 'node:fs';
@@ -9,13 +10,7 @@ const support = 'jojopay_private.support';
 const trim = value => typeof value === 'string' ? value.trim() : '';
 
 export function validPhotos(gallery) {
-  const photo = url => {
-    try {
-      const parsed = new URL(url);
-      return parsed.origin === 'https://res.cloudinary.com' &&
-        parsed.pathname.startsWith('/' + process.env.CLOUDINARY_CLOUD_NAME + '/image/upload/');
-    } catch { return false; }
-  };
+  const photo = url => localPhoto(url) || cloudPhoto(url);
   return Array.isArray(gallery) && gallery.length<=6 && gallery.every(photo) &&
     new Set(gallery).size===gallery.length;
 }
@@ -28,7 +23,7 @@ export function validateProduct(req, res, next) {
       trim(body.variation).length > 120 || !money(price) || (oldPrice != null && !money(oldPrice)) ||
       !/^\d{1,9}$/.test(String(stock)) || !/^[1-9]\d{0,8}$/.test(String(categoryId)) ||
       !validPhotos(gallery)) {
-    return res.status(400).json({ message: 'Check the product details, prices, stock and Cloudinary images.' });
+    return res.status(400).json({ message: 'Check the product details, prices, stock and uploaded images.' });
   }
   body.name = trim(body.name);
   next();

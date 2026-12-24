@@ -1,3 +1,4 @@
+import {photoSrc} from './productPhotos.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
@@ -84,7 +85,7 @@ export default function ProductDetail({ id, products, categories, saved, toggle,
         <div className="pd-art"><ProductImage product={{ ...p, image_url: p.gallery?.[photo] || p.image_url }} /></div>
         {p.gallery?.length > 1 && <div className="pd-gallery">
           {p.gallery.map((src,i) => <button key={src} aria-label={'Show photo ' + (i+1)} aria-pressed={photo===i}
-            onClick={() => setPhoto(i)}><img src={src} alt="" /></button>)}
+            onClick={() => setPhoto(i)}><img src={photoSrc(src)} alt="" /></button>)}
         </div>}
       </div>
       <div className="pd-info">

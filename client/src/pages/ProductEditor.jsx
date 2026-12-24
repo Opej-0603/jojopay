@@ -2,17 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { accountApi } from './accountApi.js';
 
-async function upload(file,scope) {
-  const signed = await accountApi(scope+'/upload-signature',{method:'POST'});
-  const data = new FormData();
-  for (const key of ['folder','timestamp','signature']) data.append(key,signed[key]);
-  data.append('api_key',signed.apiKey);
-  data.append('file',file);
-  const response = await fetch('https://api.cloudinary.com/v1_1/'+signed.cloudName+'/image/upload',{method:'POST',body:data});
-  const image = await response.json();
-  if (!response.ok || !image.secure_url) throw new Error('Image upload failed. Check the image and Cloudinary settings.');
-  return image.secure_url;
-}
+import {photoSrc,upload} from './productPhotos.js';
 
 export default function ProductEditor({ product, categories, scope, photosOnly=false }) {
   const navigate = useNavigate();
@@ -23,8 +13,8 @@ export default function ProductEditor({ product, categories, scope, photosOnly=f
     const files = [...event.target.files];
     event.target.value='';
     if(!files.length || busy) return;
-    if (files.length+photos.length-(replaceIndex===null?0:1)>6 || files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type) || f.size>5*1024*1024)) {
-      return setError('Use up to six JPG, PNG or WebP images, each no larger than 5 MB.');
+    if (files.length+photos.length-(replaceIndex===null?0:1)>6 || files.some(f=>!f.size || f.size>10*1024*1024)) {
+      return setError('Use up to six JPG, PNG or WebP images, each no larger than 10 MB.');
     }
     setBusy('Uploading…');setError('');
     try {
@@ -53,7 +43,7 @@ export default function ProductEditor({ product, categories, scope, photosOnly=f
           categoryId:Number(fields.categoryId),oldPrice:fields.oldPrice?Number(fields.oldPrice):null,gallery:photos}),
       });
       navigate('/'+scope+'?tab=products');
-    } catch(err) {setError(err.message);setBusy('');}
+    } catch(err) {setError("Could not save changes. "+err.message);setBusy('');}
   }
   const back='/'+scope+'?tab=products';
   return <form onSubmit={save} className={photosOnly?'photos-only':'manage-pair'}>
@@ -78,16 +68,17 @@ export default function ProductEditor({ product, categories, scope, photosOnly=f
     </section>}
     <section className="photo-editor">
       <h2>{photosOnly ? product.name : 'Product images'}</h2>
-      <p>Choose up to six JPG, PNG or WebP images, 5 MB each. The primary photo appears in the shop.</p>
+      <p>Choose up to six JPG, PNG or WebP images, 10 MB each. The primary photo appears in the shop.</p>
       <label className="photo-picker">
         <span>＋ {photos.length===6?'Gallery full':'Upload images'} · {photos.length}/6</span>
         <input aria-label="Upload product images" type="file" accept="image/jpeg,image/png,image/webp"
           multiple disabled={!!busy || photos.length===6} onChange={choose}/>
       </label>
+      {photos.length>0 && !busy && <p role="status">{photos.length} photo(s) ready. Select {photosOnly?'Save photos':'Save product'} to finish.</p>}
       {busy && <p role="status">{busy}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="photo-grid">{photos.map((src,i)=><article key={src}>
-        <img src={src} alt={'Product photo '+(i+1)} />
+        <img src={photoSrc(src)} alt={'Product photo '+(i+1)} />
         {i===0?<strong>Primary</strong>:<button type="button" disabled={!!busy}
           onClick={()=>setPhotos([src,...photos.filter(p=>p!==src)])}>Make primary</button>}
         <div><label className="photo-replace">Replace
@@ -96,7 +87,7 @@ export default function ProductEditor({ product, categories, scope, photosOnly=f
         </label>
         <button type="button" disabled={!!busy} onClick={()=>setPhotos(photos.filter(p=>p!==src))}>Remove</button></div>
       </article>)}</div>
-      <small>Save to publish your changes. Removing a photo detaches it from this product.</small>
+      <small>Save your changes to submit the photos for approval. The product will appear in the shop after approval.</small>
       {photosOnly && <div className="manage-tools">
         <button className="btn jp-btn" disabled={!!busy}>{busy || 'Save photos'}</button>
         <Link to={back}>Cancel</Link>

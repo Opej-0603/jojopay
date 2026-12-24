@@ -54,7 +54,6 @@ export function Action({
 export function Panel({ title, children }) {
   return (
     <main className="jp-hub">
-      <Link to="/">← JojoPay</Link>
       <h1>{title}</h1>
       {children}
     </main>
