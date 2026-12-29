@@ -326,7 +326,7 @@ app.get('/api/health', async (req, res) => {
   });
 
 await managementReady.prepare();
-await migrate(getClient,['041_buyers','042_sellers','043_admin','044_product_photos']);
+await migrate(getClient,['041_buyers','042_sellers','043_admin','044_product_photos','045_self_activating_buyers']);
 const route=routes(app,requireAuth,getClient);
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
@@ -427,7 +427,7 @@ app.get('/api/products', async (req, res) => {
       const passwordHash = await bcrypt.hash(password, 10);
       const { rows } = await query(
         `INSERT INTO users (full_name, email, phone, password_hash, role, jp_access)
-         VALUES ($1, $2, $3, $4, 'buyer','pending')
+         VALUES ($1, $2, $3, $4, 'buyer','active')
          RETURNING id, full_name, email, phone, role`,
         [fullName, email.toLowerCase(), phone, passwordHash]
       );

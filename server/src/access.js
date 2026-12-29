@@ -44,8 +44,8 @@ export function accessRoutes(endpoint,query) {
       return res.status(403).json({message:'Choose a different account.'});
     }
     const transition=new Map([
-      ['approve',['pending','active']],['suspend',['active','suspended']],
-      ['reactivate',['suspended','active']],['decline',['pending','suspended']]
+      ['suspend',['active','suspended']],
+      ['reactivate',['suspended','active']]
     ]).get(action);
     let result;
     if(transition) {

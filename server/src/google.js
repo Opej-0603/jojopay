@@ -9,9 +9,11 @@ const migration=readFileSync(new URL('../db/migrations/039_google.sql',import.me
 
 // Both login methods use the same approval, suspension and session rules.
 export function startSession(res,row) {
-  if (row.jp_access!=='active') return res.status(403).json({message:row.jp_access==='pending'
-    ? 'Your account is awaiting approval from the store owner.'
-    : 'Your account is suspended. Contact the store owner.'});
+  if (row.jp_access==='suspended') {
+    return res.status(403).json({
+      message:'Your account is suspended. Contact the store owner.'
+    });
+  }
   const {id,full_name,email,phone,address,session_version}=row;
   const role=accountRole(row);
   const token=jwt.sign({id,role,session_version},process.env.JWT_SECRET,{expiresIn:'1d'});
@@ -84,9 +86,15 @@ export function installGoogle(app,{query,requireAuth}) {
       // A random, discarded password keeps the existing NOT NULL schema. Password reset remains available.
       const hash=await bcrypt.hash(randomBytes(32).toString('hex'),10);
       const name=(claims.name?.trim() || email.split('@')[0]).slice(0,120);
-      await query(`INSERT INTO users(full_name,email,phone,password_hash,role,jp_access,google_subject)
-        VALUES($1,$2,$3,$4,'buyer','pending',$5)`,[name,email,contact,hash,claims.sub]);
-      res.status(201).json({pending:true});
+      const { rows: created } = await query(
+        `INSERT INTO users(full_name,email,phone,password_hash,role,jp_access,google_subject)
+         VALUES($1,$2,$3,$4,'buyer','active',$5)
+         RETURNING id,full_name,email,phone,address,session_version,role,jp_access`,
+        [name,email,contact,hash,claims.sub]
+      );
+      
+      res.status(201);
+      return startSession(res,created[0]);
     } catch(error) {
       if(error.code==='23505') return res.status(409).json({message:'Account already exists. Sign in again.'});
       console.error('Google sign-in failed',error.code);

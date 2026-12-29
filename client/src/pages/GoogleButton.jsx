@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
 import { API } from '../api.js';
 import useSignIn from './useSignIn.js';
 import './GoogleButton.css';
@@ -24,8 +23,6 @@ function googleSdk() {
 
 export default function GoogleButton({mode,initialPhone='',onLinked}) {
   const host=useRef(null);
-  const navigate=useNavigate();
-  const {state}=useLocation();
   const finish=useSignIn();
   const [attempt,setAttempt]=useState(0);
   const [error,setError]=useState('');
@@ -47,7 +44,6 @@ export default function GoogleButton({mode,initialPhone='',onLinked}) {
       const data=await response.json();
       if(!response.ok) throw new Error(data.message || 'Google sign-in failed.');
       if(linking) return onLinked();
-      if(data.pending) return navigate('/login',{replace:true,state:{...state,registered:true}});
       finish(data);
     } catch(err) {
       setPending(null);
@@ -97,8 +93,7 @@ export default function GoogleButton({mode,initialPhone='',onLinked}) {
       <input className="form-control" id="google-phone" type="tel" required autoComplete="tel"
         pattern={"[+]?[0-9]{7,15}"} placeholder="08000000000" value={phone}
         onChange={e=>setPhone(e.target.value.replace(/[\s()-]/g,''))}/>
-      <small>Your buyer account will need store owner approval.</small>
-      <div><button className="btn btn-success" type="submit">Complete registration</button>
+<small>Your buyer account will be ready as soon as registration is complete.</small>      <div><button className="btn btn-success" type="submit">Complete registration</button>
         <button className="btn btn-link" type="button" onClick={retry}>Cancel</button></div>
     </form>}
     {!linking && <div className="google-divider">or use email</div>}

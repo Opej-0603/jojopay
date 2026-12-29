@@ -95,17 +95,20 @@ function People({rows,sellers,reload}) {
     }}>{label}</button>;
   }
   return <>
-    <Stats values={{Buyers:buyerCount,Sellers:rows.length-buyerCount,
-      'Awaiting approval':rows.filter(r=>r.access==='pending').length,
-      'Seller requests':rows.filter(review).length}}/>
+   <Stats values={{
+  Buyers:buyerCount,
+  Sellers:rows.length-buyerCount,
+  'Seller requests':rows.filter(review).length
+}}/>
     <section>
       <div className="manage-tools">
         <Link to="/admin?tab=customers">Buyers</Link><Link to="/admin?tab=sellers">Sellers</Link>
         <input type="search" placeholder="Name, email or store" aria-label="Search accounts" value={term} onChange={e=>setTerm(e.target.value)}/>
         <select aria-label="Account status" value={filter} onChange={e=>setFilter(e.target.value)}>
-          <option value="">All accounts</option><option value="active">Active</option>
-          <option value="pending">Pending</option><option value="suspended">Suspended</option>
-          <option value="review">Seller requests</option>
+        <option value="">All accounts</option>
+<option value="active">Active</option>
+<option value="suspended">Suspended</option>
+<option value="review">Seller requests</option>
         </select>
       </div>
       {feedback}
@@ -115,13 +118,21 @@ function People({rows,sellers,reload}) {
         <p>{person.role==='seller'?'Seller':'Buyer'} · {person.access} · {person.purchases} purchases · {person.sales} sales</p>
         {person.store && <p>Store · {person.store} ({person.status})</p>}
         <div>
-          {person.access==='pending' ? [control('approve','Approve buyer'),control('decline','Decline access')] :
-           person.access==='suspended' ? control('reactivate','Reactivate account') : <>
-            {person.role==='seller'?control('revoke','Remove selling access'):
-              review(person)?[control('Approved','Approve seller'),control('Declined','Decline seller')]:
-              control('grant','Grant selling access')}
-            {control('suspend','Suspend account')}
-          </>}
+        {person.access==='suspended'
+  ? control('reactivate','Reactivate account')
+  : <>
+      {person.role==='seller'
+        ? control('revoke','Remove selling access')
+        : review(person)
+          ? [
+              control('Approved','Approve seller'),
+              control('Declined','Decline seller')
+            ]
+          : control('grant','Grant selling access')
+      }
+      {control('suspend','Suspend account')}
+    </>
+}
         </div>
         {person.role==='seller' && <small>Suspending a seller or removing selling access hides their listings.</small>}
       </article>}
