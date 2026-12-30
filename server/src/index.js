@@ -12,7 +12,6 @@ import { query, getClient } from './db.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import cors from 'cors';
 import { startCleanup } from './jobs/cancelUnpaid.js';
-
 import { installManagement, validateProduct, validPhotos } from './management.js';
 import { installPayments } from './payments.js';
 import { installAccount } from './account.js';
